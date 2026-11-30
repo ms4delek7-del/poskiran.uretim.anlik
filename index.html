@@ -384,17 +384,14 @@
 
     const ROOM_PREF_KEY = 'poskiran_active_room_code';
     const SYNC_PREFIX = 'poskiran_sync_';
-    const CLOUD_INDEX_BLOB_ID = '0195a8c4-7f2e-7b1a-9c3d-4e5f6a7b8c9d';
-    const CLOUD_JSONBLOB_API = 'https://jsonblob.com/api/jsonBlob';
-    const DEFAULT_ROOM_BLOB_MAP = {
-      'POSKIRAN-ANA_prod': '0195a8c5-1122-7334-8556-778899aabbcc',
-      'POSKIRAN-ANA_repair': '0195a8c5-2233-7445-9667-8899aabbccdd'
-    };
+    const CLOUD_KV_BASE = 'https://keyvalue.immanuel.co/api/KeyVal';
+    const CLOUD_KV_APP_KEY = 'poskiran2026konfeksiyon';
+    const CLOUD_NTFY_BASE = 'https://ntfy.sh';
 
     // Sessiz PWA Manifest & Service Worker Kaydı (Ekranda buton olmadan tarayıcı kurulumunu destekler)
     (function registerSilentPWA() {
       try {
-        const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="96" fill="#0f172a"/><polyline points="96,304 176,304 224,176 288,352 336,240 416,240" fill="none" stroke="#38bdf8" stroke-width="36" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+        const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="96" fill="#0f172a"/><path d="M96 368V208l104 64v-64l104 64v-64l112 68v92H96z" fill="#38bdf8"/></svg>`;
         const iconUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(iconSvg);
         const manifest = {
           name: 'POSKIRAN KONFEKSİYON — ANLIK TAKİP',
@@ -423,6 +420,141 @@
         }
       } catch (e) {}
     })();
+
+    function getNtfyTopic(slotName) {
+      return `poskiran_konf_${slotName.toLowerCase().replace(/[^a-z0-9_]/g, '_')}`;
+    }
+
+    let prodEventSource = null;
+    let repairEventSource = null;
+
+    function startRealtimeStreams(roomCode) {
+      if (prodEventSource) { try { prodEventSource.close(); } catch (e) {} prodEventSource = null; }
+      if (repairEventSource) { try { repairEventSource.close(); } catch (e) {} repairEventSource = null; }
+      if (typeof EventSource === 'undefined') return;
+
+      const clean = (roomCode || 'POSKIRAN-ANA').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '') || 'POSKIRAN-ANA';
+      try {
+        prodEventSource = new EventSource(`${CLOUD_NTFY_BASE}/${getNtfyTopic(`${clean}_prod`)}/sse?since=all`);
+        prodEventSource.onmessage = (ev) => {
+          try {
+            const wrapper = JSON.parse(ev.data);
+            if (!wrapper || wrapper.event !== 'message' || !wrapper.message) return;
+            const data = JSON.parse(wrapper.message);
+            const ts = Number(data?.updatedAt) || 0;
+            if (ts > state.prodUpdatedAt && (data?.production || data?.departments)) {
+              applyIncomingProd(data, ts, 'Bulut Senkron Aktif');
+            }
+          } catch (e) {}
+        };
+      } catch (e) {}
+
+      try {
+        repairEventSource = new EventSource(`${CLOUD_NTFY_BASE}/${getNtfyTopic(`${clean}_repair`)}/sse?since=all`);
+        repairEventSource.onmessage = (ev) => {
+          try {
+            const wrapper = JSON.parse(ev.data);
+            if (!wrapper || wrapper.event !== 'message' || !wrapper.message) return;
+            const data = JSON.parse(wrapper.message);
+            const ts = Number(data?.updatedAt) || 0;
+            if (ts > state.repairUpdatedAt && (data?.repair || data)) {
+              applyIncomingRepair(data.repair || data, ts, 'Bulut Senkron Aktif');
+            }
+          } catch (e) {}
+        };
+      } catch (e) {}
+    }
+
+    async function pullRestSlot(slotName) {
+      let latest = null;
+
+      try {
+        const res = await fetch(`${CLOUD_KV_BASE}/GetValue/${CLOUD_KV_APP_KEY}/${encodeURIComponent(slotName)}?t=${Date.now()}`, {
+          method: 'GET',
+          cache: 'no-store'
+        });
+        if (res.ok) {
+          let rawText = await res.text();
+          if (rawText) {
+            let parsed = JSON.parse(rawText);
+            if (typeof parsed === 'string') parsed = JSON.parse(parsed);
+            if (parsed && typeof parsed === 'object') latest = parsed;
+          }
+        }
+      } catch (e) {}
+
+      try {
+        const topic = getNtfyTopic(slotName);
+        const ntfyRes = await fetch(`${CLOUD_NTFY_BASE}/${topic}/json?poll=1&since=all`, {
+          method: 'GET',
+          cache: 'no-store'
+        });
+        if (ntfyRes.ok) {
+          const lines = (await ntfyRes.text()).trim().split('\n');
+          for (let i = lines.length - 1; i >= 0; i--) {
+            if (!lines[i]) continue;
+            try {
+              const ev = JSON.parse(lines[i]);
+              if (ev.event === 'message' && ev.message) {
+                const msgData = JSON.parse(ev.message);
+                if (msgData && typeof msgData === 'object') {
+                  if (!latest || (Number(msgData.updatedAt) || 0) > (Number(latest.updatedAt) || 0)) {
+                    latest = msgData;
+                  }
+                  break;
+                }
+              }
+            } catch (err) {}
+          }
+        }
+      } catch (e) {}
+
+      return latest;
+    }
+
+    async function pullAllFromRest(roomCode) {
+      if (!navigator.onLine) {
+        updateSyncUI('offline', 'Çevrimdışı (Yerel Önbellek)');
+        return;
+      }
+
+      const clean = (roomCode || 'POSKIRAN-ANA').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '') || 'POSKIRAN-ANA';
+      const [prodData, repairData] = await Promise.all([
+        pullRestSlot(`${clean}_prod`),
+        pullRestSlot(`${clean}_repair`)
+      ]);
+
+      let updatedAny = false;
+      if (prodData) {
+        const ts = Number(prodData.updatedAt) || 0;
+        if (ts > state.prodUpdatedAt) {
+          applyIncomingProd(prodData, ts, 'Bulut Senkron Aktif');
+          updatedAny = true;
+        }
+      }
+      if (repairData) {
+        const ts = Number(repairData.updatedAt) || 0;
+        if (ts > state.repairUpdatedAt) {
+          applyIncomingRepair(repairData, ts, 'Bulut Senkron Aktif');
+          updatedAny = true;
+        }
+      }
+
+      if (!updatedAny) {
+        updateSyncUI('online', 'Bulut Senkron Aktif');
+      }
+    }
+
+    function startRestPolling(roomCode) {
+      if (restPollTimer) clearInterval(restPollTimer);
+      startRealtimeStreams(roomCode);
+      pullAllFromRest(roomCode);
+      restPollTimer = setInterval(() => {
+        if (!document.hidden) {
+          pullAllFromRest(state.roomCode);
+        }
+      }, 2500);
+    }
 
     function getSavedRoomCode() {
       try {
@@ -703,91 +835,6 @@
           }
         }, () => {});
       } catch (e) {}
-    }
-
-    async function resolveCloudBlobUrl(slotName) {
-      let blobId = null;
-      try {
-        blobId = localStorage.getItem(`poskiran_blob_${slotName}`) || DEFAULT_ROOM_BLOB_MAP[slotName] || null;
-      } catch (e) {
-        blobId = DEFAULT_ROOM_BLOB_MAP[slotName] || null;
-      }
-
-      try {
-        const idxRes = await fetch(`${CLOUD_JSONBLOB_API}/${CLOUD_INDEX_BLOB_ID}?t=${Date.now()}`, {
-          method: 'GET',
-          headers: { 'Accept': 'application/json' },
-          cache: 'no-store'
-        });
-        if (idxRes.ok) {
-          const idxData = await idxRes.json();
-          if (idxData && typeof idxData === 'object' && idxData[slotName]) {
-            blobId = idxData[slotName];
-            try { localStorage.setItem(`poskiran_blob_${slotName}`, blobId); } catch (e) {}
-          }
-        }
-      } catch (e) {}
-
-      return blobId ? `${CLOUD_JSONBLOB_API}/${blobId}` : null;
-    }
-
-    async function pullRestSlot(slotName) {
-      try {
-        const url = await resolveCloudBlobUrl(slotName);
-        if (!url) return null;
-        const res = await fetch(`${url}?t=${Date.now()}`, {
-          method: 'GET',
-          headers: { 'Accept': 'application/json' },
-          cache: 'no-store'
-        });
-        if (!res.ok) return null;
-        return await res.json();
-      } catch (e) {
-        return null;
-      }
-    }
-
-    async function pullAllFromRest(roomCode) {
-      if (!navigator.onLine) {
-        updateSyncUI('offline', 'Çevrimdışı (Yerel Önbellek)');
-        return;
-      }
-
-      const clean = (roomCode || 'POSKIRAN-ANA').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '') || 'POSKIRAN-ANA';
-      const [prodData, repairData] = await Promise.all([
-        pullRestSlot(`${clean}_prod`),
-        pullRestSlot(`${clean}_repair`)
-      ]);
-
-      let updatedAny = false;
-      if (prodData) {
-        const ts = Number(prodData.updatedAt) || 0;
-        if (ts > state.prodUpdatedAt) {
-          applyIncomingProd(prodData, ts, 'Bulut Senkron Aktif');
-          updatedAny = true;
-        }
-      }
-      if (repairData) {
-        const ts = Number(repairData.updatedAt) || 0;
-        if (ts > state.repairUpdatedAt) {
-          applyIncomingRepair(repairData, ts, 'Bulut Senkron Aktif');
-          updatedAny = true;
-        }
-      }
-
-      if (!updatedAny) {
-        updateSyncUI('online', 'Bulut Senkron Aktif');
-      }
-    }
-
-    function startRestPolling(roomCode) {
-      if (restPollTimer) clearInterval(restPollTimer);
-      pullAllFromRest(roomCode);
-      restPollTimer = setInterval(() => {
-        if (!document.hidden) {
-          pullAllFromRest(state.roomCode);
-        }
-      }, 2000);
     }
 
     window.forceSyncNow = async () => {
