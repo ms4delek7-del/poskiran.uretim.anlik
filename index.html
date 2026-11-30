@@ -4,6 +4,11 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
   <meta name="theme-color" content="#0f172a" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="POSKIRAN Anlık" />
+  <link id="pwaManifestLink" rel="manifest" />
   <title>POSKIRAN KONFEKSİYON — ANLIK TAKİP</title>
 
   <!-- Tailwind CSS -->
@@ -379,7 +384,45 @@
 
     const ROOM_PREF_KEY = 'poskiran_active_room_code';
     const SYNC_PREFIX = 'poskiran_sync_';
-    const CLOUD_REST_BASE = 'https://kvdb.io/8p2G9n7xR4wQ1mK6vL3tY9';
+    const CLOUD_INDEX_BLOB_ID = '0195a8c4-7f2e-7b1a-9c3d-4e5f6a7b8c9d';
+    const CLOUD_JSONBLOB_API = 'https://jsonblob.com/api/jsonBlob';
+    const DEFAULT_ROOM_BLOB_MAP = {
+      'POSKIRAN-ANA_prod': '0195a8c5-1122-7334-8556-778899aabbcc',
+      'POSKIRAN-ANA_repair': '0195a8c5-2233-7445-9667-8899aabbccdd'
+    };
+
+    // Sessiz PWA Manifest & Service Worker Kaydı (Ekranda buton olmadan tarayıcı kurulumunu destekler)
+    (function registerSilentPWA() {
+      try {
+        const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="96" fill="#0f172a"/><polyline points="96,304 176,304 224,176 288,352 336,240 416,240" fill="none" stroke="#38bdf8" stroke-width="36" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+        const iconUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(iconSvg);
+        const manifest = {
+          name: 'POSKIRAN KONFEKSİYON — ANLIK TAKİP',
+          short_name: 'POSKIRAN Anlık',
+          start_url: window.location.href,
+          display: 'standalone',
+          background_color: '#0f172a',
+          theme_color: '#0f172a',
+          icons: [{ src: iconUrl, sizes: '512x512', type: 'image/svg+xml', purpose: 'any maskable' }]
+        };
+        const manifestLink = document.getElementById('pwaManifestLink');
+        if (manifestLink) {
+          manifestLink.href = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(manifest));
+        }
+        if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost')) {
+          const swCode = [
+            "self.addEventListener('install', function(e) { self.skipWaiting(); });",
+            "self.addEventListener('activate', function(e) { e.waitUntil(self.clients.claim()); });",
+            "self.addEventListener('fetch', function(e) {",
+            "  if (e.request.method !== 'GET') return;",
+            "  e.respondWith(fetch(e.request).catch(function() { return caches.match(e.request); }));",
+            "});"
+          ].join('\n');
+          const swBlob = new Blob([swCode], { type: 'application/javascript' });
+          navigator.serviceWorker.register(URL.createObjectURL(swBlob)).catch(() => {});
+        }
+      } catch (e) {}
+    })();
 
     function getSavedRoomCode() {
       try {
@@ -424,6 +467,7 @@
     let state = {
       roomCode: initialRoom,
       selectedFilter: 'ALL', // 'ALL' | 'KMR' | 'HZRLK' | 'MNTJ' | 'UKP'
+      operationFilters: { KMR: 'ALL', HZRLK: 'ALL', MNTJ: 'ALL', UKP: 'ALL' },
       pageScale: 1.0,
       repairScale: 1.0,
       prodUpdatedAt: 0,
@@ -627,39 +671,73 @@
 
     function subscribeFirestoreBoth(roomCode) {
       if (!db || !currentUser) return;
-      if (unsubProd) unsubProd();
-      if (unsubRepair) unsubRepair();
+      if (unsubProd) {
+        try { unsubProd(); } catch (e) {}
+      }
+      if (unsubRepair) {
+        try { unsubRepair(); } catch (e) {}
+      }
 
-      const clean = (roomCode || 'POSKIRAN-ANA').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '') || 'POSKIRAN-ANA';
-      updateSyncUI('syncing', 'Bulut Dinleniyor...');
+      try {
+        const clean = (roomCode || 'POSKIRAN-ANA').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '') || 'POSKIRAN-ANA';
+        const prodRef = doc(db, 'artifacts', appId, 'public', 'data', `room_${clean}_prod`, 'state');
+        const repairRef = doc(db, 'artifacts', appId, 'public', 'data', `room_${clean}_repair`, 'state');
 
-      const prodRef = doc(db, 'artifacts', appId, 'public', 'data', 'poskiran_sync_prod', `poskiran_sync_${clean}_prod`);
-      unsubProd = onSnapshot(prodRef, (snap) => {
-        if (snap.exists()) {
-          const data = snap.data();
-          const ts = Number(data?.updatedAt) || 0;
-          if (ts >= state.prodUpdatedAt) {
-            applyIncomingProd(data, ts, 'Bulut Senkron Aktif');
+        unsubProd = onSnapshot(prodRef, (snap) => {
+          if (snap.exists()) {
+            const data = snap.data();
+            const ts = Number(data?.updatedAt) || 0;
+            if (ts >= state.prodUpdatedAt && (data?.production || data?.departments)) {
+              applyIncomingProd(data, ts, 'Bulut Senkron Aktif');
+            }
           }
-        }
-      });
+        }, () => {});
 
-      const repairRef = doc(db, 'artifacts', appId, 'public', 'data', 'poskiran_sync_repair', `poskiran_sync_${clean}_repair`);
-      unsubRepair = onSnapshot(repairRef, (snap) => {
-        if (snap.exists()) {
-          const data = snap.data();
-          const ts = Number(data?.updatedAt) || 0;
-          if (ts >= state.repairUpdatedAt) {
-            applyIncomingRepair(data, ts, 'Bulut Senkron Aktif');
+        unsubRepair = onSnapshot(repairRef, (snap) => {
+          if (snap.exists()) {
+            const data = snap.data();
+            const ts = Number(data?.updatedAt) || 0;
+            if (ts >= state.repairUpdatedAt && (data?.repair || data)) {
+              applyIncomingRepair(data.repair || data, ts, 'Bulut Senkron Aktif');
+            }
           }
-        }
-      });
+        }, () => {});
+      } catch (e) {}
     }
 
-    async function pullRestKey(storageKey) {
+    async function resolveCloudBlobUrl(slotName) {
+      let blobId = null;
       try {
-        const res = await fetch(`${CLOUD_REST_BASE}/${encodeURIComponent(storageKey)}?t=${Date.now()}`, {
+        blobId = localStorage.getItem(`poskiran_blob_${slotName}`) || DEFAULT_ROOM_BLOB_MAP[slotName] || null;
+      } catch (e) {
+        blobId = DEFAULT_ROOM_BLOB_MAP[slotName] || null;
+      }
+
+      try {
+        const idxRes = await fetch(`${CLOUD_JSONBLOB_API}/${CLOUD_INDEX_BLOB_ID}?t=${Date.now()}`, {
           method: 'GET',
+          headers: { 'Accept': 'application/json' },
+          cache: 'no-store'
+        });
+        if (idxRes.ok) {
+          const idxData = await idxRes.json();
+          if (idxData && typeof idxData === 'object' && idxData[slotName]) {
+            blobId = idxData[slotName];
+            try { localStorage.setItem(`poskiran_blob_${slotName}`, blobId); } catch (e) {}
+          }
+        }
+      } catch (e) {}
+
+      return blobId ? `${CLOUD_JSONBLOB_API}/${blobId}` : null;
+    }
+
+    async function pullRestSlot(slotName) {
+      try {
+        const url = await resolveCloudBlobUrl(slotName);
+        if (!url) return null;
+        const res = await fetch(`${url}?t=${Date.now()}`, {
+          method: 'GET',
+          headers: { 'Accept': 'application/json' },
           cache: 'no-store'
         });
         if (!res.ok) return null;
@@ -675,9 +753,10 @@
         return;
       }
 
+      const clean = (roomCode || 'POSKIRAN-ANA').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '') || 'POSKIRAN-ANA';
       const [prodData, repairData] = await Promise.all([
-        pullRestKey(getProdKey(roomCode)),
-        pullRestKey(getRepairKey(roomCode))
+        pullRestSlot(`${clean}_prod`),
+        pullRestSlot(`${clean}_repair`)
       ]);
 
       let updatedAny = false;
@@ -866,8 +945,37 @@
       renderAll();
     };
 
+    function getDeptUniqueOperations(deptId) {
+      const rows = state.production[deptId] || [];
+      const unique = new Set();
+      rows.forEach((r) => {
+        const op = String(r.operation || '').trim();
+        if (op && op !== '-') {
+          unique.add(op.toUpperCase());
+        }
+      });
+      return Array.from(unique);
+    }
+
+    window.setOperationFilter = (deptId, opValue) => {
+      state.operationFilters[deptId] = opValue || 'ALL';
+      renderDepartmentCards();
+      if (window.lucide) lucide.createIcons();
+      updateDashboardScaleLayout();
+    };
+
+    window.handleOperationSliderChange = (deptId, sliderVal) => {
+      const idx = parseInt(sliderVal, 10);
+      const ops = getDeptUniqueOperations(deptId);
+      if (!Number.isFinite(idx) || idx <= 0 || idx > ops.length) {
+        window.setOperationFilter(deptId, 'ALL');
+      } else {
+        window.setOperationFilter(deptId, ops[idx - 1]);
+      }
+    };
+
     function renderTopSummary() {
-      const visibleDepts = state.selectedFilter === 'ALL'
+      const targetDepts = state.selectedFilter === 'ALL'
         ? DEPARTMENTS
         : DEPARTMENTS.filter(d => d.id === state.selectedFilter);
 
@@ -875,7 +983,7 @@
       let sumActual = 0;
       let totalPeople = 0;
 
-      visibleDepts.forEach(d => {
+      targetDepts.forEach(d => {
         const m = getDeptMetrics(d.id);
         sumTarget += m.totalTarget;
         sumActual += m.totalActual;
@@ -887,13 +995,12 @@
 
       const filterLabel = state.selectedFilter === 'ALL'
         ? 'Tüm Bölümler'
-        : (DEPARTMENTS.find(d => d.id === state.selectedFilter)?.code || '');
+        : (DEPARTMENTS.find(d => d.id === state.selectedFilter)?.code || state.selectedFilter);
 
       document.getElementById('summaryTargetTitle').textContent = `Toplam Hedef (${filterLabel})`;
       document.getElementById('summaryTotalTarget').textContent = sumTarget.toLocaleString('tr-TR');
       document.getElementById('summaryTotalActual').textContent = sumActual.toLocaleString('tr-TR');
 
-      // Fark / Kalan Renklendirme
       const diffCard = document.getElementById('summaryDiffCard');
       const diffTitle = document.getElementById('summaryDiffTitle');
       const diffVal = document.getElementById('summaryTotalDiff');
@@ -912,7 +1019,6 @@
         diffIcon.className = 'w-11 h-11 rounded-xl bg-emerald-200/80 flex items-center justify-center text-[#16a34a]';
       }
 
-      // Performans % Renklendirme
       const perfCard = document.getElementById('summaryPerfCard');
       const perfTitle = document.getElementById('summaryPerfTitle');
       const perfVal = document.getElementById('summaryTotalPerf');
@@ -961,6 +1067,41 @@
         const m = getDeptMetrics(dept.id);
         const isNeg = m.totalDiff < 0;
 
+        const uniqueOps = getDeptUniqueOperations(dept.id);
+        const activeOp = state.operationFilters[dept.id] || 'ALL';
+        const filteredPersonnel = activeOp === 'ALL'
+          ? m.personnel
+          : m.personnel.filter((p) => String(p.operation || '').trim().toUpperCase() === activeOp);
+
+        const sliderMax = uniqueOps.length;
+        const sliderIndex = activeOp === 'ALL' ? 0 : Math.max(0, uniqueOps.indexOf(activeOp) + 1);
+        const activeOpLabel = activeOp === 'ALL' ? 'TÜM OPERASYON / BÖLÜMLER' : activeOp;
+
+        const opChipsHtml = `
+          <button type="button" onclick="setOperationFilter('${dept.id}', 'ALL')"
+            class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold border transition cursor-pointer shrink-0 ${
+              activeOp === 'ALL'
+                ? 'bg-slate-900 text-white border-slate-900'
+                : 'bg-white hover:bg-slate-100 text-slate-700 border-slate-300'
+            }">
+            Tümü (${m.personnel.length})
+          </button>
+          ${uniqueOps.map((op) => {
+            const count = m.personnel.filter((p) => String(p.operation || '').trim().toUpperCase() === op).length;
+            const isSel = activeOp === op;
+            return `
+              <button type="button" onclick="setOperationFilter('${dept.id}', '${escapeHtml(op).replace(/'/g, "\\'")}')"
+                class="px-2.5 py-1 rounded-lg text-[11px] font-bold border transition cursor-pointer shrink-0 ${
+                  isSel
+                    ? 'bg-sky-700 text-white border-sky-700'
+                    : 'bg-white hover:bg-slate-100 text-slate-700 border-slate-300'
+                }">
+                ${escapeHtml(op)} (${count})
+              </button>
+            `;
+          }).join('')}
+        `;
+
         const diffBoxClass = isNeg
           ? 'bg-[#fee2e2] border-red-300 text-[#dc2626]'
           : 'bg-[#dcfce7] border-emerald-300 text-[#16a34a]';
@@ -969,15 +1110,15 @@
           ? 'bg-[#fee2e2] border-red-300 text-[#dc2626]'
           : 'bg-[#dcfce7] border-emerald-300 text-[#16a34a]';
 
-        const personnelRowsHtml = m.personnel.length === 0
+        const personnelRowsHtml = filteredPersonnel.length === 0
           ? `
             <tr>
               <td colspan="6" class="py-8 text-center text-xs font-semibold text-slate-400">
-                Bu bölüm için henüz veri girişi bekleniyor (0).
+                ${activeOp === 'ALL' ? 'Bu bölüm için henüz veri girişi bekleniyor (0).' : `"${escapeHtml(activeOp)}" operasyon/bölümünde gösterilecek personel bulunmuyor.`}
               </td>
             </tr>
           `
-          : m.personnel.map(p => {
+          : filteredPersonnel.map(p => {
               const pNeg = p.diff < 0;
               const rowStatusCls = pNeg
                 ? 'bg-[#fee2e2] text-[#dc2626] border border-red-200'
@@ -1012,7 +1153,7 @@
                   <p class="text-[11px] font-bold opacity-90 mt-1">${dept.fullName}</p>
                 </div>
                 <span class="px-2.5 py-1 rounded-lg text-xs font-black font-mono-num bg-black/15">
-                  ${m.personnel.length} Personel
+                  ${filteredPersonnel.length}/${m.personnel.length} Personel
                 </span>
               </div>
 
@@ -1036,6 +1177,26 @@
                 <div class="rounded-xl p-2.5 border text-center ${perfBoxClass}">
                   <div class="text-[10px] font-extrabold uppercase opacity-85">Performans %</div>
                   <div class="text-base sm:text-lg font-black font-mono-num mt-0.5">%${m.perfPct}</div>
+                </div>
+              </div>
+
+              <!-- OPERASYON / BÖLÜM FİLTRE SLIDERI -->
+              <div data-html2canvas-ignore="true" class="px-3 py-2.5 bg-slate-100 border-b border-slate-200 space-y-2">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div class="flex items-center gap-1.5 text-[11px] font-extrabold text-slate-700 uppercase">
+                    <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5 text-sky-700"></i>
+                    <span>Operasyon / Bölüm Filtre Sliderı:</span>
+                  </div>
+                  <span class="px-2 py-0.5 rounded-md bg-white border border-slate-300 font-mono-num text-[11px] font-extrabold text-slate-900">
+                    ${escapeHtml(activeOpLabel)} (${sliderIndex}/${sliderMax})
+                  </span>
+                </div>
+                <input type="range" min="0" max="${sliderMax}" step="1" value="${sliderIndex}"
+                  aria-label="${dept.code} Operasyon Bölüm Filtre Sliderı"
+                  oninput="handleOperationSliderChange('${dept.id}', this.value)"
+                  class="w-full h-2 bg-slate-300 rounded-lg appearance-none cursor-pointer accent-slate-900" />
+                <div class="flex items-center gap-1.5 overflow-x-auto custom-scroll pb-0.5">
+                  ${opChipsHtml}
                 </div>
               </div>
 
