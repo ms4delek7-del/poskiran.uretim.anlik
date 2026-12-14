@@ -4,10 +4,15 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
   <meta name="theme-color" content="#0f172a" />
+  <meta name="application-name" content="POSKIRAN Anlık Takip" />
+  <meta name="description" content="POSKIRAN KONFEKSİYON canlı üretim ve tamir takip uygulaması" />
+  <meta name="format-detection" content="telephone=no" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="POSKIRAN Anlık" />
+  <link id="pwaAppIconLink" rel="icon" type="image/png" />
+  <link id="pwaAppleIconLink" rel="apple-touch-icon" />
   <link id="pwaManifestLink" rel="manifest" />
   <title>POSKIRAN KONFEKSİYON — ANLIK TAKİP</title>
 
@@ -109,12 +114,6 @@
           <button type="button" onclick="forceSyncNow()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white text-xs font-bold shadow-xs transition cursor-pointer" title="Üretim ve Tamir verilerini buluttan şimdi çek">
             <i data-lucide="refresh-cw" id="syncSpinIcon" class="w-3.5 h-3.5"></i>
             <span>Şimdi Eşitle</span>
-          </button>
-
-          <!-- TAMİR TAB. GÖRÜNTÜLE BUTONU -->
-          <button type="button" onclick="openRepairModal()" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 active:scale-95 text-slate-950 text-xs sm:text-sm font-black shadow-md transition cursor-pointer">
-            <i data-lucide="wrench" class="w-4 h-4 text-red-700"></i>
-            <span>TAMİR TAB. GÖRÜNTÜLE</span>
           </button>
         </div>
 
@@ -240,6 +239,17 @@
       </div>
 
       <div class="flex items-center gap-2">
+        <!-- PNG İndir & PDF İndir Butonları (Salt-Okunur Tamir Tab.) -->
+        <button type="button" onclick="exportReadOnlyRepairPNG()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white text-xs font-bold transition cursor-pointer" title="Tamir Tablosunu PNG Olarak İndir">
+          <i data-lucide="image" class="w-3.5 h-3.5 text-sky-400"></i>
+          <span>PNG İndir</span>
+        </button>
+
+        <button type="button" onclick="exportReadOnlyRepairPDF()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-bold transition cursor-pointer" title="Tamir Tablosunu PDF Olarak İndir">
+          <i data-lucide="file-text" class="w-3.5 h-3.5 text-white"></i>
+          <span>PDF İndir</span>
+        </button>
+
         <!-- Modal İç Ölçeklendirme Kontrolleri -->
         <div class="inline-flex items-center bg-slate-800 border border-slate-700 rounded-xl p-1 text-xs">
           <button type="button" onclick="adjustRepairScale(-0.1)" class="px-2 py-1 rounded-lg hover:bg-slate-700 text-white font-bold transition cursor-pointer" title="Küçült (-)">
@@ -268,8 +278,8 @@
       <div id="repairScaleOuter" class="max-w-[1780px] mx-auto">
         <div id="repairScaleInner" style="transform-origin: top left; transition: transform 0.15s ease;">
           
-          <div class="bg-white rounded-2xl shadow-xl border-2 border-slate-500 overflow-hidden select-none">
-            <div class="custom-scroll overflow-x-auto">
+          <div id="readOnlyRepairCaptureArea" class="bg-white rounded-2xl shadow-xl border-2 border-slate-500 overflow-hidden select-none">
+            <div id="roRepairScrollWrap" class="custom-scroll overflow-x-auto">
               <table id="readOnlyRepairTable" class="w-full border-collapse text-center text-xs sm:text-sm">
                 <thead>
                   <tr id="roRepairHeadRow" class="font-black text-[11px] sm:text-xs tracking-tight border-b-2 border-slate-900">
@@ -388,31 +398,93 @@
     const CLOUD_KV_APP_KEY = 'poskiran2026konfeksiyon';
     const CLOUD_NTFY_BASE = 'https://ntfy.sh';
 
-    // Sessiz PWA Manifest & Service Worker Kaydı (Ekranda buton olmadan tarayıcı kurulumunu destekler)
-    (function registerSilentPWA() {
+    // Chromium / TWA / WebView APK Oluşturucularına Tam Uyumlu Manifest & Offline-First Service Worker Kaydı
+    (function registerChromiumApkPWA() {
       try {
-        const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="96" fill="#0f172a"/><path d="M96 368V208l104 64v-64l104 64v-64l112 68v92H96z" fill="#38bdf8"/></svg>`;
-        const iconUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(iconSvg);
+        function buildPngIcon(size) {
+          const canvas = document.createElement('canvas');
+          canvas.width = size;
+          canvas.height = size;
+          const ctx = canvas.getContext('2d');
+          const r = Math.round(size * 0.18);
+          ctx.fillStyle = '#0f172a';
+          ctx.beginPath();
+          ctx.moveTo(r, 0);
+          ctx.lineTo(size - r, 0);
+          ctx.quadraticCurveTo(size, 0, size, r);
+          ctx.lineTo(size, size - r);
+          ctx.quadraticCurveTo(size, size, size - r, size);
+          ctx.lineTo(r, size);
+          ctx.quadraticCurveTo(0, size, 0, size - r);
+          ctx.lineTo(0, r);
+          ctx.quadraticCurveTo(0, 0, r, 0);
+          ctx.closePath();
+          ctx.fill();
+
+          ctx.fillStyle = '#06b6d4';
+          ctx.font = `900 ${Math.round(size * 0.44)}px Inter, sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('PK', size / 2, size * 0.53);
+          return canvas.toDataURL('image/png');
+        }
+
+        const icon192 = buildPngIcon(192);
+        const icon512 = buildPngIcon(512);
+        const appIconLink = document.getElementById('pwaAppIconLink');
+        const appleIconLink = document.getElementById('pwaAppleIconLink');
+        if (appIconLink) appIconLink.href = icon192;
+        if (appleIconLink) appleIconLink.href = icon192;
+
+        const baseUrl = window.location.href.split('#')[0];
+        const scopeUrl = baseUrl.substring(0, baseUrl.lastIndexOf('/') + 1) || './';
         const manifest = {
+          id: 'com.poskiran.konfeksiyon.anliktakip',
           name: 'POSKIRAN KONFEKSİYON — ANLIK TAKİP',
           short_name: 'POSKIRAN Anlık',
-          start_url: window.location.href,
+          description: 'POSKIRAN KONFEKSİYON canlı üretim ve tamir takip sistemi',
+          lang: 'tr-TR',
+          dir: 'ltr',
+          start_url: baseUrl,
+          scope: scopeUrl,
           display: 'standalone',
+          display_override: ['standalone', 'minimal-ui'],
+          orientation: 'any',
           background_color: '#0f172a',
           theme_color: '#0f172a',
-          icons: [{ src: iconUrl, sizes: '512x512', type: 'image/svg+xml', purpose: 'any maskable' }]
+          categories: ['business', 'productivity'],
+          icons: [
+            { src: icon192, sizes: '192x192', type: 'image/png', purpose: 'any' },
+            { src: icon512, sizes: '512x512', type: 'image/png', purpose: 'any' },
+            { src: icon512, sizes: '512x512', type: 'image/png', purpose: 'maskable' }
+          ]
         };
         const manifestLink = document.getElementById('pwaManifestLink');
         if (manifestLink) {
           manifestLink.href = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(manifest));
         }
-        if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost')) {
+
+        if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')) {
           const swCode = [
-            "self.addEventListener('install', function(e) { self.skipWaiting(); });",
-            "self.addEventListener('activate', function(e) { e.waitUntil(self.clients.claim()); });",
+            "const CACHE_NAME = 'poskiran-anlik-apk-v1';",
+            "self.addEventListener('install', function(e) {",
+            "  self.skipWaiting();",
+            "});",
+            "self.addEventListener('activate', function(e) {",
+            "  e.waitUntil(caches.keys().then(function(keys) {",
+            "    return Promise.all(keys.filter(function(k) { return k !== CACHE_NAME; }).map(function(k) { return caches.delete(k); }));",
+            "  }).then(function() { return self.clients.claim(); }));",
+            "});",
             "self.addEventListener('fetch', function(e) {",
             "  if (e.request.method !== 'GET') return;",
-            "  e.respondWith(fetch(e.request).catch(function() { return caches.match(e.request); }));",
+            "  if (e.request.url.indexOf('keyvalue.immanuel.co') !== -1 || e.request.url.indexOf('ntfy.sh') !== -1) return;",
+            "  e.respondWith(fetch(e.request).then(function(res) {",
+            "    if (res && res.status === 200) {",
+            "      const copy = res.clone();",
+            "      caches.open(CACHE_NAME).then(function(cache) { cache.put(e.request, copy); });",
+            "    }",
+            "    return res;",
+            "  }).catch(function() { return caches.match(e.request); }));",
             "});"
           ].join('\n');
           const swBlob = new Blob([swCode], { type: 'application/javascript' });
@@ -971,7 +1043,7 @@
         ...DEPARTMENTS.map(d => ({ id: d.id, label: d.code, color: d.color }))
       ];
 
-      bar.innerHTML = filterOptions.map(opt => {
+      const deptButtonsHtml = filterOptions.map(opt => {
         const isActive = state.selectedFilter === opt.id;
         return `
           <button type="button" onclick="setDepartmentFilter('${opt.id}')"
@@ -985,6 +1057,16 @@
           </button>
         `;
       }).join('');
+
+      bar.innerHTML = `
+        ${deptButtonsHtml}
+        <button type="button" onclick="openRepairModal()"
+          class="px-3.5 py-2 rounded-xl text-xs font-black border-2 border-[#0891b2] bg-[#cffafe] hover:bg-[#a5f3fc] text-[#164e63] transition flex items-center gap-2 shadow-xs cursor-pointer"
+          title="Salt-Okunur Tamir Tablosunu Görüntüle, PNG veya PDF İndir">
+          <span class="w-2.5 h-2.5 rounded-full bg-[#06b6d4] shrink-0"></span>
+          <span>TAMİR TAB.</span>
+        </button>
+      `;
     }
 
     window.setDepartmentFilter = (filterId) => {
@@ -1554,13 +1636,13 @@
 
       // Gri tonlu SAAT ve bölüm başlıkları, Kırmızı SAATLİK TAMİR TOPLAM & TAMİR %, Yeşil SAĞLAM TOPLAM
       const defectHeads = rep.headers.map(h => `
-        <th class="px-2 py-3 bg-[#e2e8f0] text-[#1e293b] border-r border-[#cbd5e1] min-w-[92px] uppercase">
+        <th class="px-2 py-3 bg-[#f0fdf4] text-[#14532d] border-r border-[#86efac] min-w-[92px] uppercase">
           ${escapeHtml(h).replace(/\n/g, '<br/>')}
         </th>
       `).join('');
 
       headRow.innerHTML = `
-        <th class="px-2.5 py-3 bg-[#cbd5e1] text-[#0f172a] border-r border-slate-400 min-w-[112px] uppercase">${escapeHtml(rep.timeHeader)}</th>
+        <th class="px-2.5 py-3 bg-[#15803d] text-white border-r border-[#166534] min-w-[112px] uppercase">${escapeHtml(rep.timeHeader)}</th>
         ${defectHeads}
         <th class="px-2 py-3 bg-[#dc2626] text-white border-r border-slate-400 min-w-[104px]">SAATLİK TAMİR<br/>TOPLAM</th>
         <th class="px-2 py-3 bg-[#16a34a] text-white border-r border-[#15803d] min-w-[100px] uppercase">${escapeHtml(rep.goodHeader).replace(/\n/g, '<br/>')}</th>
@@ -1577,7 +1659,7 @@
           const val = Number(row.defects?.[cIdx]) || 0;
           rowRepair += val;
           colTotals[cIdx] += val;
-          return `<td class="px-2 py-2.5 border-r border-slate-300 text-slate-900 bg-white">${val}</td>`;
+          return `<td class="px-2 py-2.5 border-r border-[#bbf7d0] text-slate-900 bg-white">${val}</td>`;
         }).join('');
 
         const goodVal = Number(row.goodTotal) || 0;
@@ -1588,10 +1670,10 @@
 
         return `
           <tr>
-            <td class="px-2.5 py-2.5 bg-[#e2e8f0] text-[#0f172a] border-r border-[#cbd5e1] font-black">${escapeHtml(row.timeLabel)}</td>
+            <td class="px-2.5 py-2.5 bg-[#dcfce7] text-[#14532d] border-r border-[#86efac] font-black">${escapeHtml(row.timeLabel)}</td>
             ${cells}
             <td class="px-2 py-2.5 border-r border-slate-400 font-black text-[#dc2626] bg-red-50/70">${rowRepair}</td>
-            <td class="px-2 py-2.5 border-r border-[#86efac] font-extrabold bg-[#dcfce7] text-[#166534]">${goodVal}</td>
+            <td class="px-2 py-2.5 border-r border-[#86efac] font-extrabold bg-[#dcfce7] text-[#14532d]">${goodVal}</td>
             <td class="px-2 py-2.5 font-black bg-[#FFC7CE] text-[#9C0006]">${pct}%</td>
           </tr>
         `;
@@ -1662,6 +1744,132 @@
         applyRepairScale(s);
       } else {
         applyRepairScale(1.0);
+      }
+    };
+
+    window.exportReadOnlyRepairPNG = async () => {
+      const captureEl = document.getElementById('readOnlyRepairCaptureArea');
+      const scrollWrap = document.getElementById('roRepairScrollWrap');
+      const tableEl = document.getElementById('readOnlyRepairTable');
+      const inner = document.getElementById('repairScaleInner');
+      if (!captureEl) return;
+
+      showToast('Tamir Tablosu PNG olarak hazırlanıyor...');
+      const prevTransform = inner ? inner.style.transform : '';
+      const prevInnerWidth = inner ? inner.style.width : '';
+      const prevCapWidth = captureEl.style.width;
+      const prevCapMaxWidth = captureEl.style.maxWidth;
+      const prevWrapOverflow = scrollWrap ? scrollWrap.style.overflowX : '';
+
+      if (inner) {
+        inner.style.transform = 'scale(1)';
+        inner.style.width = '100%';
+      }
+
+      const fullWidth = tableEl ? Math.max(tableEl.scrollWidth + 4, captureEl.offsetWidth) : captureEl.offsetWidth;
+      captureEl.style.width = `${fullWidth}px`;
+      captureEl.style.maxWidth = 'none';
+      if (scrollWrap) scrollWrap.style.overflowX = 'visible';
+
+      try {
+        const canvas = await html2canvas(captureEl, {
+          scale: 2,
+          width: fullWidth,
+          windowWidth: fullWidth + 64,
+          backgroundColor: '#ffffff',
+          useCORS: true
+        });
+        const link = document.createElement('a');
+        link.download = `POSKIRAN_TAMIR_TAB_${getFileStamp()}.png`;
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+        showToast('Tamir Tablosu PNG indirildi.');
+      } catch (err) {
+        console.error('PNG hatası:', err);
+        showToast('PNG oluşturulurken hata oluştu.', true);
+      } finally {
+        captureEl.style.width = prevCapWidth;
+        captureEl.style.maxWidth = prevCapMaxWidth;
+        if (scrollWrap) scrollWrap.style.overflowX = prevWrapOverflow;
+        if (inner) {
+          inner.style.transform = prevTransform;
+          inner.style.width = prevInnerWidth;
+          updateRepairScaleLayout();
+        }
+      }
+    };
+
+    window.exportReadOnlyRepairPDF = async () => {
+      const captureEl = document.getElementById('readOnlyRepairCaptureArea');
+      const scrollWrap = document.getElementById('roRepairScrollWrap');
+      const tableEl = document.getElementById('readOnlyRepairTable');
+      const inner = document.getElementById('repairScaleInner');
+      if (!captureEl) return;
+
+      showToast('Tamir Tablosu PDF olarak hazırlanıyor...');
+      const prevTransform = inner ? inner.style.transform : '';
+      const prevInnerWidth = inner ? inner.style.width : '';
+      const prevCapWidth = captureEl.style.width;
+      const prevCapMaxWidth = captureEl.style.maxWidth;
+      const prevWrapOverflow = scrollWrap ? scrollWrap.style.overflowX : '';
+
+      if (inner) {
+        inner.style.transform = 'scale(1)';
+        inner.style.width = '100%';
+      }
+
+      const fullWidth = tableEl ? Math.max(tableEl.scrollWidth + 4, captureEl.offsetWidth) : captureEl.offsetWidth;
+      captureEl.style.width = `${fullWidth}px`;
+      captureEl.style.maxWidth = 'none';
+      if (scrollWrap) scrollWrap.style.overflowX = 'visible';
+
+      try {
+        const canvas = await html2canvas(captureEl, {
+          scale: 2,
+          width: fullWidth,
+          windowWidth: fullWidth + 64,
+          backgroundColor: '#ffffff',
+          useCORS: true
+        });
+        const imgData = canvas.toDataURL('image/png');
+        const { jsPDF } = window.jspdf;
+        const pdf = new jsPDF({
+          orientation: 'landscape',
+          unit: 'mm',
+          format: 'a4'
+        });
+
+        const pageWidth = pdf.internal.pageSize.getWidth();
+        const pageHeight = pdf.internal.pageSize.getHeight();
+        const margin = 8;
+        const usableWidth = pageWidth - margin * 2;
+        const usableHeight = pageHeight - margin * 2;
+        let imgWidth = usableWidth;
+        let imgHeight = (canvas.height * usableWidth) / canvas.width;
+
+        if (imgHeight > usableHeight) {
+          imgHeight = usableHeight;
+          imgWidth = (canvas.width * usableHeight) / canvas.height;
+        }
+
+        const xOffset = margin + (usableWidth - imgWidth) / 2;
+        const yOffset = margin + (usableHeight - imgHeight) / 2;
+
+        pdf.addImage(imgData, 'PNG', xOffset, yOffset, imgWidth, imgHeight);
+        pdf.save(`POSKIRAN_TAMIR_TAB_${getFileStamp()}.pdf`);
+        showToast('Tamir Tablosu PDF indirildi.');
+      } catch (err) {
+        console.error('PDF hatası:', err);
+        showToast('PDF oluşturulurken hata oluştu.', true);
+      } finally {
+        captureEl.style.width = prevCapWidth;
+        captureEl.style.maxWidth = prevCapMaxWidth;
+        if (scrollWrap) scrollWrap.style.overflowX = prevWrapOverflow;
+        if (inner) {
+          inner.style.transform = prevTransform;
+          inner.style.width = prevInnerWidth;
+          updateRepairScaleLayout();
+        }
       }
     };
 
