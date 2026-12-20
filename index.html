@@ -557,7 +557,7 @@
         if (!document.hidden) {
           pullAllFromRest(state.roomCode);
         }
-      }, 2500);
+      }, 8000);
     }
 
     function getSavedRoomCode() {
@@ -694,10 +694,10 @@
     }
 
     async function pullRestSlot(slotName) {
-      // 1. Öncelikli ve boyut sınırı olmayan kaynak: ntfy kalıcı mesaj kanalı
+      // 1. Öncelikli ve boyut sınırı olmayan kaynak: ntfy kalıcı mesaj kanalı (since=24h)
       try {
         const topic = getNtfyTopic(slotName);
-        const ntfyRes = await fetch(`${CLOUD_NTFY_BASE}/${topic}/json?poll=1&since=all`, {
+        const ntfyRes = await fetch(`${CLOUD_NTFY_BASE}/${topic}/json?poll=1&since=24h`, {
           method: 'GET',
           cache: 'no-store'
         });
