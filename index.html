@@ -537,86 +537,6 @@
       } catch (e) {}
     }
 
-    async function pullRestSlot(slotName) {
-      let latest = null;
-
-      try {
-        const res = await fetch(`${CLOUD_KV_BASE}/GetValue/${CLOUD_KV_APP_KEY}/${encodeURIComponent(slotName)}?t=${Date.now()}`, {
-          method: 'GET',
-          cache: 'no-store'
-        });
-        if (res.ok) {
-          let rawText = await res.text();
-          if (rawText) {
-            let parsed = JSON.parse(rawText);
-            if (typeof parsed === 'string') parsed = JSON.parse(parsed);
-            if (parsed && typeof parsed === 'object') latest = parsed;
-          }
-        }
-      } catch (e) {}
-
-      try {
-        const topic = getNtfyTopic(slotName);
-        const ntfyRes = await fetch(`${CLOUD_NTFY_BASE}/${topic}/json?poll=1&since=all`, {
-          method: 'GET',
-          cache: 'no-store'
-        });
-        if (ntfyRes.ok) {
-          const lines = (await ntfyRes.text()).trim().split('\n');
-          for (let i = lines.length - 1; i >= 0; i--) {
-            if (!lines[i]) continue;
-            try {
-              const ev = JSON.parse(lines[i]);
-              if (ev.event === 'message' && ev.message) {
-                const msgData = JSON.parse(ev.message);
-                if (msgData && typeof msgData === 'object') {
-                  if (!latest || (Number(msgData.updatedAt) || 0) > (Number(latest.updatedAt) || 0)) {
-                    latest = msgData;
-                  }
-                  break;
-                }
-              }
-            } catch (err) {}
-          }
-        }
-      } catch (e) {}
-
-      return latest;
-    }
-
-    async function pullAllFromRest(roomCode) {
-      if (!navigator.onLine) {
-        updateSyncUI('offline', 'Çevrimdışı (Yerel Önbellek)');
-        return;
-      }
-
-      const clean = (roomCode || 'POSKIRAN-ANA').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '') || 'POSKIRAN-ANA';
-      const [prodData, repairData] = await Promise.all([
-        pullRestSlot(`${clean}_prod`),
-        pullRestSlot(`${clean}_repair`)
-      ]);
-
-      let updatedAny = false;
-      if (prodData) {
-        const ts = Number(prodData.updatedAt) || 0;
-        if (ts > state.prodUpdatedAt) {
-          applyIncomingProd(prodData, ts, 'Bulut Senkron Aktif');
-          updatedAny = true;
-        }
-      }
-      if (repairData) {
-        const ts = Number(repairData.updatedAt) || 0;
-        if (ts > state.repairUpdatedAt) {
-          applyIncomingRepair(repairData, ts, 'Bulut Senkron Aktif');
-          updatedAny = true;
-        }
-      }
-
-      if (!updatedAny) {
-        updateSyncUI('online', 'Bulut Senkron Aktif');
-      }
-    }
-
     function startRestPolling(roomCode) {
       if (restPollTimer) clearInterval(restPollTimer);
       startRealtimeStreams(roomCode);
@@ -739,59 +659,168 @@
         timeHeader: typeof src.timeHeader === 'string' ? src.timeHeader : 'SAAT',
         goodHeader: typeof src.goodHeader === 'string' ? src.goodHeader : 'SAĞLAM TOPLAM',
         headers,
-        modelColor: String(src.modelColor || '-'),
+        modelColor: String(src.modelColor ?? '-'),
         dateStr: String(src.dateStr || src.date || '--.--.----'),
         rows
       };
     }
 
+    let lastProdHash = '';
+    let lastRepairHash = '';
+
+    function computeSimpleHash(obj) {
+      try {
+        const s = JSON.stringify(obj);
+        let h = 0;
+        for (let i = 0; i < s.length; i++) {
+          h = ((h << 5) - h + s.charCodeAt(i)) | 0;
+        }
+        return String(h);
+      } catch (e) {
+        return '';
+      }
+    }
+
+    async function pullRestSlot(slotName) {
+      // 1. Öncelikli ve boyut sınırı olmayan kaynak: ntfy kalıcı mesaj kanalı
+      try {
+        const topic = getNtfyTopic(slotName);
+        const ntfyRes = await fetch(`${CLOUD_NTFY_BASE}/${topic}/json?poll=1&since=all`, {
+          method: 'GET',
+          cache: 'no-store'
+        });
+        if (ntfyRes.ok) {
+          const lines = (await ntfyRes.text()).trim().split('\n');
+          for (let i = lines.length - 1; i >= 0; i--) {
+            if (!lines[i]) continue;
+            try {
+              const ev = JSON.parse(lines[i]);
+              if (ev.event === 'message' && ev.message) {
+                const msgData = JSON.parse(ev.message);
+                if (msgData && typeof msgData === 'object') {
+                  return msgData;
+                }
+              }
+            } catch (err) {}
+          }
+        }
+      } catch (e) {}
+
+      // 2. Yedek: KeyValue bulut deposu
+      try {
+        const res = await fetch(`${CLOUD_KV_BASE}/GetValue/${CLOUD_KV_APP_KEY}/${encodeURIComponent(slotName)}?t=${Date.now()}`, {
+          method: 'GET',
+          cache: 'no-store'
+        });
+        if (res.ok) {
+          let rawText = await res.text();
+          if (rawText) {
+            let parsed = JSON.parse(rawText);
+            if (typeof parsed === 'string') parsed = JSON.parse(parsed);
+            if (parsed && typeof parsed === 'object') return parsed;
+          }
+        }
+      } catch (e) {}
+
+      return null;
+    }
+
+    async function pullAllFromRest(roomCode) {
+      if (!navigator.onLine) {
+        updateSyncUI('offline', 'Çevrimdışı (Yerel Önbellek)');
+        return;
+      }
+
+      const clean = (roomCode || 'POSKIRAN-ANA').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '') || 'POSKIRAN-ANA';
+      const [prodData, repairData] = await Promise.all([
+        pullRestSlot(`${clean}_prod`),
+        pullRestSlot(`${clean}_repair`)
+      ]);
+
+      let updatedAny = false;
+      if (prodData) {
+        const prodPayload = prodData.production || prodData.departments;
+        const hash = computeSimpleHash(prodPayload);
+        if (prodPayload && hash && hash !== lastProdHash) {
+          lastProdHash = hash;
+          applyIncomingProd(prodData, Math.max(Number(prodData.updatedAt) || 0, Date.now()), 'Bulut Senkron Aktif');
+          updatedAny = true;
+        }
+      }
+      if (repairData) {
+        const repPayload = repairData.repair || repairData;
+        const hash = computeSimpleHash(repPayload);
+        if (repPayload && hash && hash !== lastRepairHash) {
+          lastRepairHash = hash;
+          applyIncomingRepair(repairData, Math.max(Number(repairData.updatedAt) || 0, Date.now()), 'Bulut Senkron Aktif');
+          updatedAny = true;
+        }
+      }
+
+      if (!updatedAny) {
+        updateSyncUI('online', 'Bulut Senkron Aktif');
+      }
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) {
+        pullAllFromRest(state.roomCode);
+      }
+    });
+
     function loadCachedLocalData(roomCode) {
       try {
-        const prodRaw = localStorage.getItem(getProdKey(roomCode));
-        if (prodRaw) {
-          const parsed = JSON.parse(prodRaw);
+        const rawProd = localStorage.getItem(getProdKey(roomCode));
+        if (rawProd) {
+          const parsed = JSON.parse(rawProd);
           state.production = normalizeProduction(parsed);
           state.prodUpdatedAt = Number(parsed.updatedAt) || 0;
         } else {
           state.production = createEmptyProduction();
           state.prodUpdatedAt = 0;
         }
-      } catch (e) {}
+      } catch (e) {
+        state.production = createEmptyProduction();
+      }
 
       try {
-        const repRaw = localStorage.getItem(getRepairKey(roomCode));
-        if (repRaw) {
-          const parsed = JSON.parse(repRaw);
+        const rawRepair = localStorage.getItem(getRepairKey(roomCode));
+        if (rawRepair) {
+          const parsed = JSON.parse(rawRepair);
           state.repair = normalizeRepair(parsed);
           state.repairUpdatedAt = Number(parsed.updatedAt) || 0;
         } else {
           state.repair = createEmptyRepair();
           state.repairUpdatedAt = 0;
         }
-      } catch (e) {}
+      } catch (e) {
+        state.repair = createEmptyRepair();
+      }
     }
 
-    function applyIncomingProd(rawPayload, remoteTs, sourceLabel = 'Bulut Senkron Aktif') {
-      state.production = normalizeProduction(rawPayload);
-      state.prodUpdatedAt = Number(remoteTs) || Date.now();
+    function applyIncomingProd(payload, remoteTs, sourceLabel = 'Bulut Senkron Aktif') {
+      state.production = normalizeProduction(payload);
+      const ts = Number(remoteTs) || Date.now();
+      state.prodUpdatedAt = ts;
       try {
         localStorage.setItem(getProdKey(state.roomCode), JSON.stringify({
           roomCode: state.roomCode,
-          updatedAt: state.prodUpdatedAt,
-          production: state.production
+          updatedAt: ts,
+          production: payload?.production || payload?.departments || payload
         }));
       } catch (e) {}
       renderAll();
       updateSyncUI('online', sourceLabel);
     }
 
-    function applyIncomingRepair(rawPayload, remoteTs, sourceLabel = 'Bulut Senkron Aktif') {
-      state.repair = normalizeRepair(rawPayload);
-      state.repairUpdatedAt = Number(remoteTs) || Date.now();
+    function applyIncomingRepair(payload, remoteTs, sourceLabel = 'Bulut Senkron Aktif') {
+      state.repair = normalizeRepair(payload);
+      const ts = Number(remoteTs) || Date.now();
+      state.repairUpdatedAt = ts;
       try {
         localStorage.setItem(getRepairKey(state.roomCode), JSON.stringify({
           roomCode: state.roomCode,
-          updatedAt: state.repairUpdatedAt,
+          updatedAt: ts,
           repair: state.repair
         }));
       } catch (e) {}
@@ -799,7 +828,6 @@
       updateSyncUI('online', sourceLabel);
     }
 
-    // --- 4. 3 KATMANLI GERÇEK ZAMANLI SENKRONİZASYON (FIRESTORE + REST KV + BROADCAST/STORAGE) ---
     function setupLocalBus() {
       if (typeof BroadcastChannel !== 'undefined') {
         if (broadcastChannel) broadcastChannel.close();
@@ -808,10 +836,9 @@
           const msg = event.data;
           if (!msg || msg.roomCode !== state.roomCode) return;
           const ts = Number(msg.updatedAt) || 0;
-
-          if (msg.type === 'PROD_UPDATE' && ts > state.prodUpdatedAt) {
+          if (msg.type === 'PROD_UPDATE' && ts > (state.prodUpdatedAt || 0)) {
             applyIncomingProd(msg.departments || msg.production, ts, 'Sekme Senkron Aktif');
-          } else if (msg.type === 'REPAIR_UPDATE' && ts > state.repairUpdatedAt) {
+          } else if (msg.type === 'REPAIR_UPDATE' && ts > (state.repairUpdatedAt || 0)) {
             applyIncomingRepair(msg.repair, ts, 'Sekme Senkron Aktif');
           }
         };
@@ -824,7 +851,7 @@
         try {
           const parsed = JSON.parse(e.newValue);
           const ts = Number(parsed.updatedAt) || 0;
-          if (ts > state.prodUpdatedAt) {
+          if (ts > (state.prodUpdatedAt || 0)) {
             applyIncomingProd(parsed, ts, 'Yerel Senkron Aktif');
           }
         } catch (err) {}
@@ -832,8 +859,8 @@
         try {
           const parsed = JSON.parse(e.newValue);
           const ts = Number(parsed.updatedAt) || 0;
-          if (ts > state.repairUpdatedAt) {
-            applyIncomingRepair(parsed, ts, 'Yerel Senkron Aktif');
+          if (ts > (state.repairUpdatedAt || 0)) {
+            applyIncomingRepair(parsed.repair || parsed, ts, 'Yerel Senkron Aktif');
           }
         } catch (err) {}
       }
