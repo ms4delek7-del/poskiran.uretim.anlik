@@ -705,10 +705,10 @@
     }
 
     async function pullRestSlot(slotName) {
-      // 1. Öncelikli ve boyut sınırı olmayan kaynak: ntfy kalıcı mesaj kanalı (since=all)
+      // 1. Öncelikli ve boyut sınırı olmayan kaynak: ntfy kalıcı mesaj kanalı (since=12h)
       try {
         const topic = getNtfyTopic(slotName);
-        const ntfyRes = await fetchWithTimeout(`${CLOUD_NTFY_BASE}/${topic}/json?poll=1&since=all`, {
+        const ntfyRes = await fetchWithTimeout(`${CLOUD_NTFY_BASE}/${topic}/json?poll=1&since=12h`, {
           method: 'GET',
           cache: 'no-store'
         }, 6000);
@@ -732,6 +732,22 @@
                 }
               }
             } catch (err) {}
+          }
+        }
+      } catch (e) {}
+
+      // 2. Yedek: keyvalue.immanuel.co üzerinden oku
+      try {
+        const kvRes = await fetchWithTimeout(`${CLOUD_KV_BASE}/GetValue/${CLOUD_KV_APP_KEY}/${encodeURIComponent(slotName)}?t=${Date.now()}`, {
+          method: 'GET',
+          cache: 'no-store'
+        }, 5000);
+        if (kvRes.ok) {
+          const rawText = await kvRes.text();
+          if (rawText) {
+            let parsed = JSON.parse(rawText);
+            if (typeof parsed === 'string') parsed = JSON.parse(parsed);
+            if (parsed && typeof parsed === 'object') return parsed;
           }
         }
       } catch (e) {}
