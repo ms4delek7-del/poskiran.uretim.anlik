@@ -658,14 +658,17 @@
     }
 
     async function pullRestSlot(slotName) {
-      // 1. Öncelikli ve boyut sınırı olmayan kaynak: ntfy kalıcı mesaj kanalı (since=all)
+      let reachOk = false;
+
+      // 1. Öncelikli kaynak: ntfy.sh (since=24h)
       try {
         const topic = getNtfyTopic(slotName);
-        const ntfyRes = await fetchWithTimeout(`${CLOUD_NTFY_BASE}/${topic}/json?poll=1&since=all&_=${Date.now()}`, {
+        const ntfyRes = await fetchWithTimeout(`${CLOUD_NTFY_BASE}/${topic}/json?poll=1&since=24h&_=${Date.now()}`, {
           method: 'GET',
           cache: 'no-store'
         }, 7000);
         if (ntfyRes.ok) {
+          reachOk = true;
           const lines = (await ntfyRes.text()).trim().split('\n');
           for (let i = lines.length - 1; i >= 0; i--) {
             if (!lines[i]) continue;
@@ -674,13 +677,13 @@
               if (ev.event === 'message') {
                 if (ev.message && ev.message.trim().startsWith('{')) {
                   const msgData = JSON.parse(ev.message);
-                  if (msgData && typeof msgData === 'object') return msgData;
+                  if (msgData && typeof msgData === 'object') return { data: msgData, reachOk: true };
                 }
                 if (ev.attachment && ev.attachment.url) {
                   const attRes = await fetchWithTimeout(ev.attachment.url, { cache: 'no-store' }, 6000);
                   if (attRes.ok) {
                     const attData = await attRes.json();
-                    if (attData && typeof attData === 'object') return attData;
+                    if (attData && typeof attData === 'object') return { data: attData, reachOk: true };
                   }
                 }
               }
@@ -696,16 +699,17 @@
           cache: 'no-store'
         }, 5000);
         if (kvRes.ok) {
+          reachOk = true;
           const rawText = await kvRes.text();
           if (rawText) {
             let parsed = JSON.parse(rawText);
             if (typeof parsed === 'string') parsed = JSON.parse(parsed);
-            if (parsed && typeof parsed === 'object') return parsed;
+            if (parsed && typeof parsed === 'object') return { data: parsed, reachOk: true };
           }
         }
       } catch (e) {}
 
-      return null;
+      return { data: null, reachOk };
     }
 
     async function pullAllFromRest(roomCode) {
@@ -715,33 +719,39 @@
       }
 
       const clean = normalizeRoomCode(roomCode);
-      const [prodData, repairData] = await Promise.all([
+      const [prodRes, repairRes] = await Promise.all([
         pullRestSlot(`${clean}_prod`),
         pullRestSlot(`${clean}_repair`)
       ]);
 
+      const prodData = prodRes?.data;
+      const repairData = repairRes?.data;
+      const reachOk = Boolean(prodRes?.reachOk || repairRes?.reachOk);
+
       let updatedAny = false;
       if (prodData) {
         const prodPayload = prodData.production || prodData.departments;
-        const hash = computeSimpleHash(prodPayload);
-        if (prodPayload && hash && hash !== lastProdHash) {
-          lastProdHash = hash;
-          applyIncomingProd(prodData, Math.max(Number(prodData.updatedAt) || 0, Date.now()), 'Bulut Senkron Aktif');
+        const remoteTs = Number(prodData.updatedAt) || 0;
+        if (prodPayload && remoteTs >= (Number(state.prodUpdatedAt) || 0)) {
+          applyIncomingProd(prodData, remoteTs, 'Bulut Senkron Aktif');
           updatedAny = true;
         }
       }
       if (repairData) {
         const repPayload = repairData.repair || repairData;
-        const hash = computeSimpleHash(repPayload);
-        if (repPayload && hash && hash !== lastRepairHash) {
-          lastRepairHash = hash;
-          applyIncomingRepair(repairData, Math.max(Number(repairData.updatedAt) || 0, Date.now()), 'Bulut Senkron Aktif');
+        const remoteTs = Number(repairData.updatedAt) || 0;
+        if (repPayload && remoteTs >= (Number(state.repairUpdatedAt) || 0)) {
+          applyIncomingRepair(repairData, remoteTs, 'Bulut Senkron Aktif');
           updatedAny = true;
         }
       }
 
       if (!updatedAny) {
-        updateSyncUI('online', 'Bulut Senkron Aktif');
+        if (reachOk) {
+          updateSyncUI('online', 'Bulut Senkron Aktif');
+        } else {
+          updateSyncUI('offline', 'Buluta Ulaşılamıyor');
+        }
       }
     }
 
