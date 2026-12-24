@@ -499,54 +499,7 @@
     function startRealtimeStreams(roomCode) {
       if (prodEventSource) { try { prodEventSource.close(); } catch (e) {} prodEventSource = null; }
       if (repairEventSource) { try { repairEventSource.close(); } catch (e) {} repairEventSource = null; }
-      if (typeof EventSource === 'undefined') return;
-
-      const clean = normalizeRoomCode(roomCode);
-      try {
-        prodEventSource = new EventSource(`${CLOUD_NTFY_BASE}/${getNtfyTopic(`${clean}_prod`)}/sse?since=all`);
-        prodEventSource.onmessage = async (ev) => {
-          try {
-            const wrapper = JSON.parse(ev.data);
-            if (!wrapper || wrapper.event !== 'message') return;
-            let data = null;
-            if (wrapper.message && wrapper.message.trim().startsWith('{')) {
-              data = JSON.parse(wrapper.message);
-            } else if (wrapper.attachment && wrapper.attachment.url) {
-              const attRes = await fetch(wrapper.attachment.url, { cache: 'no-store' });
-              if (attRes.ok) data = await attRes.json();
-            }
-            const prodPayload = data?.production || data?.departments;
-            const hash = computeSimpleHash(prodPayload);
-            if (prodPayload && hash && hash !== lastProdHash) {
-              lastProdHash = hash;
-              applyIncomingProd(data, Math.max(Number(data?.updatedAt) || 0, Date.now()), 'Bulut Senkron Aktif');
-            }
-          } catch (e) {}
-        };
-      } catch (e) {}
-
-      try {
-        repairEventSource = new EventSource(`${CLOUD_NTFY_BASE}/${getNtfyTopic(`${clean}_repair`)}/sse?since=all`);
-        repairEventSource.onmessage = async (ev) => {
-          try {
-            const wrapper = JSON.parse(ev.data);
-            if (!wrapper || wrapper.event !== 'message') return;
-            let data = null;
-            if (wrapper.message && wrapper.message.trim().startsWith('{')) {
-              data = JSON.parse(wrapper.message);
-            } else if (wrapper.attachment && wrapper.attachment.url) {
-              const attRes = await fetch(wrapper.attachment.url, { cache: 'no-store' });
-              if (attRes.ok) data = await attRes.json();
-            }
-            const repPayload = data?.repair || data;
-            const hash = computeSimpleHash(repPayload);
-            if (repPayload && hash && hash !== lastRepairHash) {
-              lastRepairHash = hash;
-              applyIncomingRepair(data, Math.max(Number(data?.updatedAt) || 0, Date.now()), 'Bulut Senkron Aktif');
-            }
-          } catch (e) {}
-        };
-      } catch (e) {}
+      // Farklı ağlarda (4G/5G/Wi-Fi) rate-limit ve kopmaları önlemek için kararlı polling kullanılır.
     }
 
     function startRestPolling(roomCode) {
@@ -557,7 +510,7 @@
         if (!document.hidden) {
           pullAllFromRest(state.roomCode);
         }
-      }, 8000);
+      }, 6000);
     }
 
     function getSavedRoomCode() {
@@ -705,13 +658,13 @@
     }
 
     async function pullRestSlot(slotName) {
-      // 1. Öncelikli ve boyut sınırı olmayan kaynak: ntfy kalıcı mesaj kanalı (since=all)
+      // 1. Öncelikli ve boyut sınırı olmayan kaynak: ntfy kalıcı mesaj kanalı (since=12h)
       try {
         const topic = getNtfyTopic(slotName);
-        const ntfyRes = await fetchWithTimeout(`${CLOUD_NTFY_BASE}/${topic}/json?poll=1&since=all`, {
+        const ntfyRes = await fetchWithTimeout(`${CLOUD_NTFY_BASE}/${topic}/json?poll=1&since=12h&_=${Date.now()}`, {
           method: 'GET',
           cache: 'no-store'
-        }, 6000);
+        }, 7000);
         if (ntfyRes.ok) {
           const lines = (await ntfyRes.text()).trim().split('\n');
           for (let i = lines.length - 1; i >= 0; i--) {
