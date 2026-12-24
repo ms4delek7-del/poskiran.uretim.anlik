@@ -397,7 +397,7 @@
     const CLOUD_KV_BASE = 'https://keyvalue.immanuel.co/api/KeyVal';
     const CLOUD_KV_APP_KEY = 'poskiran2026konfeksiyon';
     const CLOUD_NTFY_BASE = 'https://ntfy.sh';
-
+    const CLOUD_TEXTDB_BASE = 'https://textdb.dev/api/data';
     // Chromium / TWA / WebView APK Oluşturucularına Tam Uyumlu Manifest & Offline-First Service Worker Kaydı
     (function registerChromiumApkPWA() {
       try {
@@ -660,7 +660,23 @@
     async function pullRestSlot(slotName) {
       let reachOk = false;
 
-      // 1. Öncelikli kaynak: ntfy.sh (since=24h)
+      // 1. Öncelikli kaynak: textdb.dev (Kalıcı, boyut sınırı yok, Simple CORS)
+      try {
+        const tdbRes = await fetchWithTimeout(`${CLOUD_TEXTDB_BASE}/poskiran_konf_${slotName.toLowerCase()}?_=${Date.now()}`, {
+          method: 'GET',
+          cache: 'no-store'
+        }, 6000);
+        if (tdbRes.ok) {
+          reachOk = true;
+          const rawText = (await tdbRes.text()).trim();
+          if (rawText && rawText.startsWith('{')) {
+            const parsed = JSON.parse(rawText);
+            if (parsed && typeof parsed === 'object') return { data: parsed, reachOk: true };
+          }
+        }
+      } catch (e) {}
+
+      // 2. Yedek kaynak: ntfy.sh (since=24h)
       try {
         const topic = getNtfyTopic(slotName);
         const ntfyRes = await fetchWithTimeout(`${CLOUD_NTFY_BASE}/${topic}/json?poll=1&since=24h&_=${Date.now()}`, {
@@ -692,7 +708,7 @@
         }
       } catch (e) {}
 
-      // 2. Yedek: keyvalue.immanuel.co üzerinden oku
+      // 3. Yedek: keyvalue.immanuel.co üzerinden oku
       try {
         const kvRes = await fetchWithTimeout(`${CLOUD_KV_BASE}/GetValue/${CLOUD_KV_APP_KEY}/${encodeURIComponent(slotName)}?t=${Date.now()}`, {
           method: 'GET',
