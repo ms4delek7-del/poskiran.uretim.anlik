@@ -705,10 +705,10 @@
     }
 
     async function pullRestSlot(slotName) {
-      // 1. Öncelikli ve boyut sınırı olmayan kaynak: ntfy kalıcı mesaj kanalı (since=12h)
+      // 1. Öncelikli ve boyut sınırı olmayan kaynak: ntfy kalıcı mesaj kanalı (since=all)
       try {
         const topic = getNtfyTopic(slotName);
-        const ntfyRes = await fetchWithTimeout(`${CLOUD_NTFY_BASE}/${topic}/json?poll=1&since=12h`, {
+        const ntfyRes = await fetchWithTimeout(`${CLOUD_NTFY_BASE}/${topic}/json?poll=1&since=all`, {
           method: 'GET',
           cache: 'no-store'
         }, 6000);
