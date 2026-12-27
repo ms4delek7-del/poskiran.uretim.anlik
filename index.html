@@ -371,12 +371,24 @@
 
     <div class="flex-1 overflow-auto custom-scroll p-3 sm:p-6 bg-slate-200/95">
       <div id="readOnlyKaliteCaptureArea" class="bg-white rounded-2xl shadow-xl border border-slate-300 overflow-hidden max-w-[1840px] mx-auto">
-        <div class="px-4 py-3 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 bg-slate-50">
-          <div>
-            <div id="roKaliteHeaderText" class="text-base sm:text-lg font-black text-slate-900">IN LİNE — KALİTE GÜVENCE</div>
-            <div class="text-xs text-slate-500">Salt-Okunur Görünüm • Görsel bulunan hücrelere tıklayarak fotoğrafı büyütebilirsiniz</div>
+        <div class="p-4 border-b border-slate-200 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 bg-slate-50/70">
+          <div class="flex items-center gap-3">
+            <div id="roKaliteColorBar" class="w-2.5 h-10 rounded-full bg-emerald-600 shrink-0"></div>
+            <div class="flex items-center gap-2">
+              <h2 id="roKaliteDeptCode" class="text-lg sm:text-xl font-black text-slate-900">KMR B.</h2>
+              <span id="roKaliteDeptBadge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">Kemer Bölümü</span>
+            </div>
           </div>
-          <div id="roKaliteSummaryBadges" class="flex items-center gap-2 font-mono-num text-xs font-black"></div>
+          <div class="grid grid-cols-2 gap-2 sm:gap-3 min-w-[280px] sm:min-w-[360px]">
+            <div class="bg-white px-4 py-2 rounded-xl border border-slate-200 text-center">
+              <div class="text-[10px] font-extrabold uppercase text-slate-500">T.KONTROL ADETİ</div>
+              <div id="roKaliteTotalTarget" class="text-lg sm:text-xl font-black font-mono-num text-slate-900">0</div>
+            </div>
+            <div class="bg-white px-4 py-2 rounded-xl border border-slate-200 text-center">
+              <div class="text-[10px] font-extrabold uppercase text-slate-500">TAMİR TOPLAM</div>
+              <div id="roKaliteTotalActual" class="text-lg sm:text-xl font-black font-mono-num text-blue-700">0</div>
+            </div>
+          </div>
         </div>
         <div id="roKaliteScrollWrap" class="overflow-x-auto custom-scroll">
           <table id="readOnlyKaliteTable" class="w-full border-collapse text-left text-xs">
@@ -2081,7 +2093,11 @@
       const list = Array.isArray(state.kalite[dept.id]) ? state.kalite[dept.id] : [];
 
       document.getElementById('kaliteModalDeptTitle').textContent = `${dept.code} — ${dept.fullName}`;
-      document.getElementById('roKaliteHeaderText').textContent = `IN LİNE KALİTE GÜVENCE — ${dept.code} (${dept.fullName})`;
+      document.getElementById('roKaliteColorBar').style.backgroundColor = dept.color;
+      document.getElementById('roKaliteDeptCode').textContent = dept.code;
+      const badgeEl = document.getElementById('roKaliteDeptBadge');
+      badgeEl.textContent = dept.fullName;
+      badgeEl.className = `px-2.5 py-0.5 rounded-full text-xs font-bold ${dept.badgeBg}`;
       document.getElementById('kaliteLastSyncText').textContent = state.kaliteUpdatedAt > 0
         ? `Son Güncelleme: ${new Date(state.kaliteUpdatedAt).toLocaleTimeString('tr-TR')}`
         : 'Son Güncelleme: Bekleniyor...';
@@ -2101,21 +2117,11 @@
         hourlySum += hTarget;
         totalTarget += total;
         totalActual += actual;
-        const diff = actual - total;
-        const pct = total > 0 ? Math.round((actual / total) * 100) : (actual > 0 ? 100 : 0);
-        return { ...r, slots, slotImages, hTarget, total, actual, diff, pct };
+        return { ...r, slots, slotImages, hTarget, total, actual };
       });
 
-      const totalDiff = totalActual - totalTarget;
-      const totalPct = totalTarget > 0 ? Math.round((totalActual / totalTarget) * 100) : (totalActual > 0 ? 100 : 0);
-
-      document.getElementById('roKaliteSummaryBadges').innerHTML = `
-        <span class="px-2.5 py-1 rounded-lg bg-slate-200 text-slate-900">T.Kontrol: ${totalTarget}</span>
-        <span class="px-2.5 py-1 rounded-lg bg-blue-100 text-blue-800">Adet: ${totalActual}</span>
-        <span class="px-2.5 py-1 rounded-lg ${totalDiff < 0 ? 'bg-red-100 text-red-800' : 'bg-emerald-100 text-emerald-800'}">
-          ${totalDiff > 0 ? '+' : ''}${totalDiff} (%${totalPct})
-        </span>
-      `;
+      document.getElementById('roKaliteTotalTarget').textContent = totalTarget.toLocaleString('tr-TR');
+      document.getElementById('roKaliteTotalActual').textContent = totalActual.toLocaleString('tr-TR');
 
       const headRow = document.getElementById('roKaliteHeadRow');
       headRow.style.backgroundColor = dept.color;
@@ -2123,37 +2129,33 @@
       headRow.innerHTML = `
         <th class="px-3 py-2.5 border-r border-black/15 min-w-[150px]">PERSONEL ADI</th>
         <th class="px-3 py-2.5 border-r border-black/15 min-w-[130px]">BÖLÜM</th>
-        <th class="px-2 py-2.5 border-r border-black/15 text-center">S.KONTROL<br/>ADETİ</th>
-        ${TIME_SLOTS.map(t => `<th class="px-1.5 py-2.5 border-r border-black/15 text-center min-w-[72px]">${t.replace(' - ', '<br/>')}</th>`).join('')}
-        <th class="px-2 py-2.5 border-r border-black/15 text-center">T.KONTROL<br/>ADETİ</th>
-        <th class="px-2 py-2.5 border-r border-black/15 text-center">ADET<br/>TOPLAM</th>
-        <th class="px-2 py-2.5 text-center min-w-[105px]">FARK / KALAN</th>
+        <th class="px-2 py-2.5 border-r border-black/15 text-center w-24">S.KONTROL<br/>ADETİ</th>
+        ${TIME_SLOTS.map(t => `<th class="px-1.5 py-2.5 border-r border-black/15 text-center min-w-[78px]">${t.replace(' - ', '<br/>')}</th>`).join('')}
+        <th class="px-2 py-2.5 border-r border-black/15 text-center w-24">T.KONTROL<br/>ADETİ</th>
+        <th class="px-2 py-2.5 text-center w-24">TAMİR<br/>TOPLAM</th>
       `;
 
       const tbody = document.getElementById('roKaliteBody');
       if (rows.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="14" class="py-8 text-center text-xs font-semibold text-slate-400">Bu bölümde henüz Kalite Güvence verisi yok.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="13" class="py-8 text-center text-xs font-semibold text-slate-400">Bu bölümde henüz Kalite Güvence verisi yok.</td></tr>`;
       } else {
         tbody.innerHTML = rows.map(r => `
           <tr class="hover:bg-slate-50">
-            <td class="px-2.5 py-2 border-r border-slate-200 font-bold uppercase text-slate-900 whitespace-nowrap">${escapeHtml(r.name || '-')}</td>
-            <td class="px-2.5 py-2 border-r border-slate-200 font-semibold uppercase text-slate-700 whitespace-nowrap">${escapeHtml(r.operation || '-')}</td>
+            <td class="px-2.5 py-2 border-r border-slate-200 font-bold uppercase text-slate-900 bg-slate-50/40 whitespace-nowrap">${escapeHtml(r.name || '-')}</td>
+            <td class="px-2.5 py-2 border-r border-slate-200 font-semibold uppercase text-slate-700 bg-slate-50/40 whitespace-nowrap">${escapeHtml(r.operation || '-')}</td>
             <td class="px-2 py-2 border-r border-slate-200 text-center font-mono-num font-black bg-amber-50/50 text-amber-900">${r.hTarget}</td>
             ${r.slots.map((v, idx) => {
               const has = v !== null && v !== undefined && v !== '';
               const n = has ? Number(v) : 0;
               const hasImg = Boolean(r.slotImages?.[idx]?.dataUrl);
-              const cls = !has ? 'text-slate-400 bg-white' : (n < r.hTarget ? 'bg-red-50 text-red-700 font-extrabold' : 'bg-emerald-50 text-emerald-700 font-extrabold');
-              return `<td class="px-1.5 py-1.5 border-r border-slate-200 text-center font-mono-num ${cls}">
+              const cls = !has ? 'text-slate-400 bg-white' : (n === 1 ? 'bg-emerald-50 text-emerald-700 font-extrabold' : (n > 1 ? 'bg-red-50 text-red-700 font-extrabold' : 'text-slate-600 bg-white'));
+              return `<td class="p-1.5 border-r border-slate-200 text-center font-mono-num ${cls}">
                 <div>${has ? n : '-'}</div>
-                ${hasImg ? `<button type="button" onclick="openRoKaliteImage('${r.id}', ${idx})" data-html2canvas-ignore="true" class="mt-0.5 px-1.5 py-0.5 rounded bg-emerald-600 text-white text-[10px] font-bold cursor-pointer">Görsel</button>` : ''}
+                ${hasImg ? `<button type="button" onclick="openRoKaliteImage('${r.id}', ${idx})" data-html2canvas-ignore="true" class="mt-1 w-full py-0.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-bold flex items-center justify-center gap-1 cursor-pointer"><i data-lucide="image" class="w-3 h-3"></i><span>Görsel</span></button>` : ''}
               </td>`;
             }).join('')}
             <td class="px-2 py-2 border-r border-slate-200 text-center font-mono-num font-black bg-slate-50">${r.total}</td>
-            <td class="px-2 py-2 border-r border-slate-200 text-center font-mono-num font-black text-blue-700 bg-blue-50/40">${r.actual}</td>
-            <td class="px-2 py-2 text-center font-mono-num font-black ${r.diff < 0 ? 'bg-red-100 text-red-800' : 'bg-emerald-100 text-emerald-800'}">
-              ${r.diff > 0 ? '+' : ''}${r.diff} (%${r.pct})
-            </td>
+            <td class="px-2 py-2 text-center font-mono-num font-black text-blue-700 bg-blue-50/40">${r.actual}</td>
           </tr>
         `).join('');
       }
@@ -2164,8 +2166,7 @@
           <td class="px-2 py-3 text-center text-amber-300 border-r border-slate-700">${hourlySum}</td>
           ${slotSums.map(s => `<td class="px-1.5 py-3 text-center border-r border-slate-700">${s}</td>`).join('')}
           <td class="px-2 py-3 text-center text-amber-300 border-r border-slate-700">${totalTarget}</td>
-          <td class="px-2 py-3 text-center text-sky-400 border-r border-slate-700">${totalActual}</td>
-          <td class="px-2 py-3 text-center ${totalDiff < 0 ? 'bg-red-600' : 'bg-emerald-600'} text-white">${totalDiff > 0 ? '+' : ''}${totalDiff} (%${totalPct})</td>
+          <td class="px-2 py-3 text-center text-sky-400">${totalActual}</td>
         </tr>
       `;
     }
