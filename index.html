@@ -22,7 +22,7 @@
   <!-- Google Fonts: Inter & JetBrains Mono -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@600;700;800&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
 
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
@@ -69,6 +69,14 @@
       background-size: 300% 300%;
       animation: inlineRedFlow 3.5s ease infinite;
     }
+    .text-red-animated {
+      background: linear-gradient(270deg, #dc2626, #ef4444, #991b1b, #f43f5e, #dc2626);
+      background-size: 300% 300%;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      animation: inlineRedFlow 3s ease infinite;
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -109,21 +117,6 @@
           </div>
         </div>
 
-        <!-- Sağ: Hamburger Menü (Senkron Kodu & Şimdi Eşitle) -->
-        <div class="relative flex items-center justify-end">
-          <button type="button" onclick="toggleSyncMenu()" class="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white text-xs font-bold transition cursor-pointer" title="Senkron ve Eşitleme Menüsü">
-            <i data-lucide="menu" class="w-4 h-4 text-sky-400"></i>
-            <span>Menü</span>
-          </button>
-
-          <div id="syncHamburgerMenu" class="hidden absolute right-0 top-full mt-2 w-72 bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl p-3.5 z-50 space-y-3">
-            <div class="flex items-center justify-between border-b border-slate-800 pb-2">
-              <span class="text-xs font-extrabold text-slate-200">Senkron &amp; Eşitleme</span>
-              <button type="button" onclick="toggleSyncMenu()" class="text-slate-400 hover:text-white cursor-pointer">
-                <i data-lucide="x" class="w-4 h-4"></i>
-              </button>
-            </div>
-            <div class="space-y-1.5">
         <!-- Sağ: Senkron Kodu & Şimdi Eşitle -->
         <div class="flex flex-wrap items-center gap-2">
           <div class="flex items-center bg-slate-800 border border-slate-700 rounded-xl px-2.5 py-1.5 text-xs">
@@ -419,10 +412,8 @@
   <!-- DESIGNER FOOTER -->
   <footer class="mt-auto py-5 px-4 border-t border-slate-200 bg-white/60">
     <div class="max-w-[1880px] mx-auto flex items-center justify-center">
-      <div class="flex items-center gap-2 text-[11px] uppercase tracking-[0.2em] text-slate-400">
-        <span>Designed By</span>
-        <span class="w-4 h-px bg-slate-300"></span>
-        <span class="font-extrabold text-slate-700 tracking-[0.14em]">Mehmet Salih DELEK</span>
+      <div class="text-sm sm:text-base font-bold tracking-wide text-red-animated" style="font-family: 'Nunito', sans-serif;">
+        Designed By Mehmet Salih DELEK
       </div>
     </div>
   </footer>
