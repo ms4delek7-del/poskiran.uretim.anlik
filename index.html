@@ -305,7 +305,7 @@
       <div id="repairScaleOuter" class="max-w-[1780px] mx-auto">
         <div id="repairScaleInner" style="transform-origin: top left; transition: transform 0.15s ease;">
           
-          <div id="readOnlyRepairCaptureArea" class="bg-white rounded-2xl shadow-xl border-2 border-slate-500 overflow-hidden select-none">
+          <div id="readOnlyRepairCaptureArea" class="bg-white rounded-2xl shadow-xl border-2 border-orange-400 overflow-hidden select-none">
             <div id="roRepairScrollWrap" class="custom-scroll overflow-x-auto">
               <table id="readOnlyRepairTable" class="w-full border-collapse text-center text-xs sm:text-sm">
                 <thead>
@@ -323,21 +323,21 @@
             </div>
 
             <!-- En Altta MODEL / RENK ve TARİH Kutuları (Salt-Okunur) -->
-            <div class="border-t-2 border-slate-800 bg-slate-100 p-3 grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div class="flex items-center border-2 border-slate-400 bg-white rounded-xl overflow-hidden">
-                <div class="px-4 py-2.5 bg-slate-200 font-black text-xs sm:text-sm text-slate-900 border-r-2 border-slate-400 shrink-0">
+            <div class="border-t-2 border-orange-500 bg-gradient-to-r from-amber-50 via-yellow-50 to-orange-50 p-3 grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div class="flex items-center border-2 border-amber-400 bg-white rounded-xl overflow-hidden shadow-xs">
+                <div class="px-4 py-2.5 bg-gradient-to-r from-amber-400 to-orange-400 font-black text-xs sm:text-sm text-white border-r-2 border-amber-500 shrink-0">
                   MODEL / RENK
                 </div>
-                <div id="roModelColorBox" class="px-4 py-2.5 font-black text-sm sm:text-base text-[#00B0F0] uppercase tracking-wide">
+                <div id="roModelColorBox" class="px-4 py-2.5 font-black text-sm sm:text-base text-orange-600 uppercase tracking-wide">
                   -
                 </div>
               </div>
 
-              <div class="flex items-center border-2 border-slate-400 bg-white rounded-xl overflow-hidden">
-                <div class="px-4 py-2.5 bg-slate-200 font-black text-xs sm:text-sm text-slate-900 border-r-2 border-slate-400 shrink-0">
+              <div class="flex items-center border-2 border-amber-400 bg-white rounded-xl overflow-hidden shadow-xs">
+                <div class="px-4 py-2.5 bg-gradient-to-r from-orange-400 to-amber-500 font-black text-xs sm:text-sm text-white border-r-2 border-orange-500 shrink-0">
                   TARİH
                 </div>
-                <div id="roDateBox" class="px-4 py-2.5 font-black font-mono-num text-sm sm:text-base text-[#dc2626]">
+                <div id="roDateBox" class="px-4 py-2.5 font-black font-mono-num text-sm sm:text-base text-orange-700">
                   --.--.----
                 </div>
               </div>
@@ -1241,9 +1241,9 @@
 
       const repairBtn = `
         <button type="button" onclick="openRepairModal()"
-          class="px-3 py-1.5 rounded-xl text-xs font-extrabold border-2 inline-flex items-center gap-1.5 transition cursor-pointer bg-[#cffafe] hover:bg-[#a5f3fc] text-[#0e7490] border-[#06b6d4] shadow-xs">
-          <span class="w-2.5 h-2.5 rounded-full bg-[#06b6d4]"></span>
-          <span>TAMİR TAB.</span>
+          class="px-3.5 py-1.5 rounded-xl text-xs font-black border border-amber-300 inline-flex items-center gap-1.5 transition cursor-pointer bg-gradient-to-r from-amber-400 via-yellow-500 to-orange-500 hover:from-amber-500 hover:to-orange-600 text-slate-950 shadow-md">
+          <span class="w-2.5 h-2.5 rounded-full bg-slate-900"></span>
+          <span>TAMİR</span>
         </button>
       `;
 
@@ -1723,15 +1723,15 @@
 
       const colCount = rep.headers.length;
 
-      // Gri tonlu SAAT ve bölüm başlıkları, Kırmızı SAATLİK TAMİR TOPLAM & TAMİR %, Yeşil SAĞLAM TOPLAM
+      // Sarı, turuncu, kehribar ve siyah temalı başlıklar, Kırmızı SAATLİK TAMİR TOPLAM & TAMİR %, Yeşil SAĞLAM TOPLAM
       const defectHeads = rep.headers.map(h => `
-        <th class="px-2 py-3 bg-[#f0fdf4] text-[#14532d] border-r border-[#86efac] min-w-[92px] uppercase">
+        <th class="px-2 py-3 bg-[#fffbeb] text-[#9a3412] border-r border-[#fcd34d] min-w-[92px] uppercase">
           ${escapeHtml(h).replace(/\n/g, '<br/>')}
         </th>
       `).join('');
 
       headRow.innerHTML = `
-        <th class="px-2.5 py-3 bg-[#15803d] text-white border-r border-[#166534] min-w-[112px] uppercase">${escapeHtml(rep.timeHeader)}</th>
+        <th class="px-2.5 py-3 bg-[#18181b] text-[#fef3c7] border-r border-[#09090b] min-w-[112px] uppercase">${escapeHtml(rep.timeHeader)}</th>
         ${defectHeads}
         <th class="px-2 py-3 bg-[#dc2626] text-white border-r border-slate-400 min-w-[104px]">SAATLİK TAMİR<br/>TOPLAM</th>
         <th class="px-2 py-3 bg-[#16a34a] text-white border-r border-[#15803d] min-w-[100px] uppercase">${escapeHtml(rep.goodHeader).replace(/\n/g, '<br/>')}</th>
@@ -1748,7 +1748,7 @@
           const val = Number(row.defects?.[cIdx]) || 0;
           rowRepair += val;
           colTotals[cIdx] += val;
-          return `<td class="px-2 py-2.5 border-r border-[#bbf7d0] text-slate-900 bg-white">${val}</td>`;
+          return `<td class="px-2 py-2.5 border-r border-[#fde68a] text-slate-900 bg-white">${val}</td>`;
         }).join('');
 
         const goodVal = Number(row.goodTotal) || 0;
@@ -1759,7 +1759,7 @@
 
         return `
           <tr>
-            <td class="px-2.5 py-2.5 bg-[#dcfce7] text-[#14532d] border-r border-[#86efac] font-black">${escapeHtml(row.timeLabel)}</td>
+            <td class="px-2.5 py-2.5 bg-[#fef3c7] text-[#18181b] border-r border-[#27272a] font-black">${escapeHtml(row.timeLabel)}</td>
             ${cells}
             <td class="px-2 py-2.5 border-r border-slate-400 font-black text-[#dc2626] bg-red-50/70">${rowRepair}</td>
             <td class="px-2 py-2.5 border-r border-[#86efac] font-extrabold bg-[#dcfce7] text-[#14532d]">${goodVal}</td>
@@ -1775,7 +1775,7 @@
 
       tfoot.innerHTML = `
         <tr class="text-xs sm:text-sm font-black">
-          <td class="px-2.5 py-3 bg-[#dc2626] text-white border-r border-white/30">TOPLAM</td>
+          <td class="px-2.5 py-3 bg-[#18181b] text-[#fef3c7] border-r border-white/30">TOPLAM</td>
           ${footCols}
           <td class="px-2 py-3 bg-[#dc2626] text-white border-r border-white/30 text-sm sm:text-base">${grandRepair}</td>
           <td class="px-2 py-3 bg-[#16a34a] text-white border-r border-[#15803d] text-sm sm:text-base">${grandGood}</td>
