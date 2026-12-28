@@ -19,7 +19,7 @@
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
 
-  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <!-- Google Fonts: Inter, JetBrains Mono & Nunito -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@600;700;800&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
@@ -43,7 +43,6 @@
       font-family: 'JetBrains Mono', monospace;
       font-variant-numeric: tabular-nums;
     }
-    /* Yatay & Dikey Kaydırma Çubuğu */
     .custom-scroll::-webkit-scrollbar {
       height: 8px;
       width: 8px;
@@ -91,7 +90,7 @@
 </head>
 <body class="min-h-screen flex flex-col">
 
-  <!-- ÜST ARAÇ ÇUBUĞU (PWA EKLEME BUTONU YOK) -->
+  <!-- ÜST ARAÇ ÇUBUĞU -->
   <header class="header-sky-indigo-animated text-white shadow-lg border-b border-indigo-700/60 sticky top-0 z-30">
     <div class="max-w-[1880px] mx-auto px-3 sm:px-6 py-3">
       <div class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3">
@@ -151,13 +150,8 @@
   <!-- ÜST KONTROL ÇUBUĞU: BÖLÜM FİLTRESİ & SAYFA ÖLÇEKLENDİRME -->
   <div class="bg-white border-b border-slate-300 shadow-xs sticky top-[68px] xl:top-[64px] z-20">
     <div class="max-w-[1880px] mx-auto px-3 sm:px-6 py-2.5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5">
-      
-      <!-- Bölüm Filtresi Butonları -->
-      <div class="flex flex-wrap items-center gap-1.5" id="departmentFilterBar">
-        <!-- JS ile dinamik oluşturulur -->
-      </div>
+      <div class="flex flex-wrap items-center gap-1.5" id="departmentFilterBar"></div>
 
-      <!-- Sayfa Ölçeklendirme Kontrolleri (- %10, %, + %10, Ekrana Sığdır %100) -->
       <div class="flex items-center justify-between sm:justify-end gap-2">
         <span class="text-xs font-bold text-slate-500 hidden sm:inline">Sayfa Ölçeği:</span>
         <div class="inline-flex items-center bg-slate-100 border border-slate-300 rounded-xl p-1 text-xs shadow-2xs">
@@ -175,16 +169,15 @@
           </button>
         </div>
       </div>
-
     </div>
   </div>
 
-  <!-- ANA DASHBOARD ALANI (ÖLÇEKLENEBİLİR İÇERİK) -->
+  <!-- ANA DASHBOARD ALANI -->
   <main id="dashboardViewport" class="flex-1 w-full overflow-x-auto custom-scroll">
     <div id="dashboardScaleOuter" class="max-w-[1880px] mx-auto px-3 sm:px-6 py-4">
       <div id="dashboardScaleInner" style="transform-origin: top left; transition: transform 0.15s ease;" class="space-y-4">
 
-        <!-- GENEL ÖZET ŞERİDİ (SEÇİLİ BÖLÜM FİLTRESİNE GÖRE DİNAMİK) -->
+        <!-- GENEL ÖZET ŞERİDİ -->
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
           <div class="bg-white rounded-2xl p-4 border border-slate-300 shadow-xs flex items-center justify-between">
             <div>
@@ -227,7 +220,7 @@
           </div>
         </div>
 
-        <!-- VERİ BEKLENİYOR / DEMO BİLGİ ÇUBUĞU (Yalnızca hiç üretim verisi yoksa görünür) -->
+        <!-- VERİ BEKLENİYOR / DEMO BİLGİ ÇUBUĞU -->
         <div id="emptyDataNotice" class="hidden bg-white rounded-2xl p-4 border border-slate-300 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div class="flex items-center gap-3">
             <div class="w-10 h-10 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
@@ -243,19 +236,15 @@
           </button>
         </div>
 
-        <!-- 4 BÖLÜM KARTLARI VE PERSONEL LİSTELERİ -->
-        <div id="departmentsGrid" class="grid grid-cols-1 xl:grid-cols-2 gap-4">
-          <!-- JS ile dinamik oluşturulur -->
-        </div>
+        <!-- 4 BÖLÜM KARTLARI -->
+        <div id="departmentsGrid" class="grid grid-cols-1 xl:grid-cols-2 gap-4"></div>
 
       </div>
     </div>
   </main>
 
-  <!-- SALT-OKUNUR TAMİR TAB. GÖRÜNTÜLEYİCİ MODALI (BAŞLIK METNİ YOK) -->
+  <!-- SALT-OKUNUR TAMİR TAB. GÖRÜNTÜLEYİCİ MODALI -->
   <div id="repairViewerModal" class="fixed inset-0 bg-slate-950/75 backdrop-blur-xs z-50 hidden flex-col">
-    
-    <!-- Kompakt Modal Üst Çubuğu (Sadece Ölçeklendirme, Son Güncelleme ve Kapat X) -->
     <div class="bg-slate-900 text-white border-b border-slate-800 px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2 shrink-0">
       <div class="flex items-center gap-2 text-xs text-slate-300">
         <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-700 font-bold text-amber-300">
@@ -266,7 +255,6 @@
       </div>
 
       <div class="flex items-center gap-2">
-        <!-- PNG İndir & PDF İndir Butonları (Salt-Okunur Tamir Tab.) -->
         <button type="button" onclick="exportReadOnlyRepairPNG()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white text-xs font-bold transition cursor-pointer" title="Tamir Tablosunu PNG Olarak İndir">
           <i data-lucide="image" class="w-3.5 h-3.5 text-sky-400"></i>
           <span>PNG İndir</span>
@@ -277,73 +265,49 @@
           <span>PDF İndir</span>
         </button>
 
-        <!-- Modal İç Ölçeklendirme Kontrolleri -->
         <div class="inline-flex items-center bg-slate-800 border border-slate-700 rounded-xl p-1 text-xs">
-          <button type="button" onclick="adjustRepairScale(-0.1)" class="px-2 py-1 rounded-lg hover:bg-slate-700 text-white font-bold transition cursor-pointer" title="Küçült (-)">
-            -
-          </button>
-          <span id="repairScaleLabel" class="px-2.5 font-mono-num font-bold text-sky-300 min-w-[48px] text-center">
-            %100
-          </span>
-          <button type="button" onclick="adjustRepairScale(0.1)" class="px-2 py-1 rounded-lg hover:bg-slate-700 text-white font-bold transition cursor-pointer" title="Büyüt (+)">
-            +
-          </button>
-          <button type="button" onclick="fitRepairModalToScreen()" class="ml-1 px-2.5 py-1 rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-bold transition cursor-pointer">
-            Sığdır
-          </button>
+          <button type="button" onclick="adjustRepairScale(-0.1)" class="px-2 py-1 rounded-lg hover:bg-slate-700 text-white font-bold transition cursor-pointer" title="Küçült (-)">-</button>
+          <span id="repairScaleLabel" class="px-2.5 font-mono-num font-bold text-sky-300 min-w-[48px] text-center">%100</span>
+          <button type="button" onclick="adjustRepairScale(0.1)" class="px-2 py-1 rounded-lg hover:bg-slate-700 text-white font-bold transition cursor-pointer" title="Büyüt (+)">+</button>
+          <button type="button" onclick="fitRepairModalToScreen()" class="ml-1 px-2.5 py-1 rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-bold transition cursor-pointer">Sığdır</button>
         </div>
 
-        <!-- Kapat (X) Butonu -->
         <button type="button" onclick="closeRepairModal()" class="w-9 h-9 rounded-xl bg-red-600 hover:bg-red-500 text-white flex items-center justify-center shadow transition cursor-pointer" title="Kapat">
           <i data-lucide="x" class="w-5 h-5"></i>
         </button>
       </div>
     </div>
 
-    <!-- Salt-Okunur Tamir Tablosu Alanı -->
     <div id="repairModalViewport" class="flex-1 overflow-auto custom-scroll p-3 sm:p-6 bg-slate-200/95">
       <div id="repairScaleOuter" class="max-w-[1780px] mx-auto">
         <div id="repairScaleInner" style="transform-origin: top left; transition: transform 0.15s ease;">
-          
           <div id="readOnlyRepairCaptureArea" class="bg-white rounded-2xl shadow-xl border-2 border-orange-400 overflow-hidden select-none">
             <div id="roRepairScrollWrap" class="custom-scroll overflow-x-auto">
               <table id="readOnlyRepairTable" class="w-full border-collapse text-center text-xs sm:text-sm">
                 <thead>
-                  <tr id="roRepairHeadRow" class="font-black text-[11px] sm:text-xs tracking-tight border-b-2 border-slate-900">
-                    <!-- Dinamik sütun başlıkları JS ile render edilir -->
-                  </tr>
+                  <tr id="roRepairHeadRow" class="font-black text-[11px] sm:text-xs tracking-tight border-b-2 border-slate-900"></tr>
                 </thead>
-                <tbody id="roRepairBody" class="divide-y divide-slate-300 font-mono-num font-bold bg-white">
-                  <!-- 9 saat dilimi JS ile render edilir -->
-                </tbody>
-                <tfoot id="roRepairFoot" class="border-t-2 border-slate-900 font-mono-num">
-                  <!-- Alt toplam satırı JS ile render edilir -->
-                </tfoot>
+                <tbody id="roRepairBody" class="divide-y divide-slate-300 font-mono-num font-bold bg-white"></tbody>
+                <tfoot id="roRepairFoot" class="border-t-2 border-slate-900 font-mono-num"></tfoot>
               </table>
             </div>
 
-            <!-- En Altta MODEL / RENK ve TARİH Kutuları (Salt-Okunur) -->
             <div class="border-t-2 border-orange-500 bg-gradient-to-r from-amber-50 via-yellow-50 to-orange-50 p-3 grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div class="flex items-center border-2 border-amber-400 bg-white rounded-xl overflow-hidden shadow-xs">
                 <div class="px-4 py-2.5 bg-gradient-to-r from-amber-400 to-orange-400 font-black text-xs sm:text-sm text-white border-r-2 border-amber-500 shrink-0">
                   MODEL / RENK
                 </div>
-                <div id="roModelColorBox" class="px-4 py-2.5 font-black text-sm sm:text-base text-orange-600 uppercase tracking-wide">
-                  -
-                </div>
+                <div id="roModelColorBox" class="px-4 py-2.5 font-black text-sm sm:text-base text-orange-600 uppercase tracking-wide">-</div>
               </div>
 
               <div class="flex items-center border-2 border-amber-400 bg-white rounded-xl overflow-hidden shadow-xs">
                 <div class="px-4 py-2.5 bg-gradient-to-r from-orange-400 to-amber-500 font-black text-xs sm:text-sm text-white border-r-2 border-orange-500 shrink-0">
                   TARİH
                 </div>
-                <div id="roDateBox" class="px-4 py-2.5 font-black font-mono-num text-sm sm:text-base text-orange-700">
-                  --.--.----
-                </div>
+                <div id="roDateBox" class="px-4 py-2.5 font-black font-mono-num text-sm sm:text-base text-orange-700">--.--.----</div>
               </div>
             </div>
           </div>
-
         </div>
       </div>
     </div>
@@ -421,7 +385,7 @@
           <h3 class="text-sm font-black text-slate-900">poskıran konfeksiyon kalite güvence</h3>
           <p id="roKaliteImgMeta" class="text-xs text-slate-500">-</p>
         </div>
-        <button type="button" onclick="closeRoKaliteImageModal()" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center cursor-pointer">
+        <button type="button" onclick="closeRoKaliteImageModal()" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center cursor-pointer" title="Kapat">
           <i data-lucide="x" class="w-4 h-4"></i>
         </button>
       </div>
@@ -440,46 +404,12 @@
     </div>
   </footer>
 
-  <!-- FIREBASE & 3 KATMANLI GERÇEK ZAMANLI SENKRONİZASYON MANTIĞI -->
-  <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-    import { getFirestore, doc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
-
-    // --- 1. SABİTLER VE KURUMSAL BÖLÜM YAPISI ---
+  <script>
     const DEPARTMENTS = [
-      {
-        id: 'KMR',
-        code: 'KMR B.',
-        fullName: 'Kemer Bölümü',
-        color: '#00B050',
-        textColor: '#ffffff',
-        badgeBg: 'bg-emerald-100 text-emerald-900'
-      },
-      {
-        id: 'HZRLK',
-        code: 'HZRLK B.',
-        fullName: 'Hazırlık Bölümü',
-        color: '#EAB308',
-        textColor: '#0f172a',
-        badgeBg: 'bg-amber-100 text-amber-900'
-      },
-      {
-        id: 'MNTJ',
-        code: 'MNTJ B.',
-        fullName: 'Montaj Bölümü',
-        color: '#FF0000',
-        textColor: '#ffffff',
-        badgeBg: 'bg-red-100 text-red-900'
-      },
-      {
-        id: 'UKP',
-        code: 'UKP B.',
-        fullName: 'Ütü / Kalite / Paketleme',
-        color: '#7030A0',
-        textColor: '#ffffff',
-        badgeBg: 'bg-purple-100 text-purple-900'
-      }
+      { id: 'KMR', code: 'KMR B.', fullName: 'Kemer Bölümü', color: '#00B050', textColor: '#ffffff', badgeBg: 'bg-emerald-100 text-emerald-800' },
+      { id: 'HZRLK', code: 'HZRLK B.', fullName: 'Hazırlık Bölümü', color: '#EAB308', textColor: '#0f172a', badgeBg: 'bg-amber-100 text-amber-800' },
+      { id: 'MNTJ', code: 'MNTJ B.', fullName: 'Montaj Bölümü', color: '#FF0000', textColor: '#ffffff', badgeBg: 'bg-red-100 text-red-800' },
+      { id: 'UKP', code: 'UKP B.', fullName: 'Ütü / Kalite / Paketleme', color: '#7030A0', textColor: '#ffffff', badgeBg: 'bg-purple-100 text-purple-800' }
     ];
 
     const TIME_SLOTS = [
@@ -514,6 +444,35 @@
     const CLOUD_KV_APP_KEY = 'poskiran2026konfeksiyon';
     const CLOUD_NTFY_BASE = 'https://ntfy.sh';
     const CLOUD_TEXTDB_BASE = 'https://textdb.dev/api/data';
+
+    // Bulut senkronu sırasında base64 metninde '+' karakterleri boşluğa dönüşmüşse onar
+    function repairBase64DataUrl(src) {
+      if (!src || typeof src !== 'string') return '';
+      const s = src.trim();
+      if (s.startsWith('data:image/')) {
+        const commaIdx = s.indexOf(',');
+        if (commaIdx !== -1) {
+          const header = s.slice(0, commaIdx + 1);
+          const body = s.slice(commaIdx + 1).replace(/ /g, '+');
+          return header + body;
+        }
+      }
+      return s;
+    }
+
+    // Cloudinary/HTTP URL veya onarılmış Base64 görsel kaynağını döndür
+    function getKaliteImageSrc(imgRaw) {
+      if (!imgRaw) return '';
+      const raw = typeof imgRaw === 'string'
+        ? imgRaw
+        : (typeof imgRaw === 'object' ? (imgRaw.url || imgRaw.dataUrl || imgRaw.src || '') : '');
+      if (!raw || typeof raw !== 'string') return '';
+      const trimmed = raw.trim();
+      if (/^https?:\/\//i.test(trimmed)) {
+        return trimmed;
+      }
+      return repairBase64DataUrl(trimmed);
+    }
 
     (function registerPWA() {
       try {
@@ -583,7 +542,7 @@
         if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')) {
           const swCode = [
             "const CACHE_NAME = 'poskiran-anlik-apk-v1';",
-            "self.addEventListener('install', function(e) { self.skipWaiting(); });",
+            "self.addEventListener('install', function() { self.skipWaiting(); });",
             "self.addEventListener('activate', function(e) { e.waitUntil(self.clients.claim()); });",
             "self.addEventListener('fetch', function(e) {",
             "  if (e.request.method !== 'GET') return;",
@@ -609,43 +568,20 @@
       return `poskiran_konf_${slotName.toLowerCase().replace(/[^a-z0-9_]/g, '_')}`;
     }
 
-    let prodEventSource = null;
-    let repairEventSource = null;
-
-    function startRealtimeStreams(roomCode) {
-      if (prodEventSource) { try { prodEventSource.close(); } catch (e) {} prodEventSource = null; }
-      if (repairEventSource) { try { repairEventSource.close(); } catch (e) {} repairEventSource = null; }
-      // Farklı ağlarda (4G/5G/Wi-Fi) rate-limit ve kopmaları önlemek için kararlı polling kullanılır.
-    }
-
-    function startRestPolling(roomCode) {
-      if (restPollTimer) clearInterval(restPollTimer);
-      startRealtimeStreams(roomCode);
-      pullAllFromRest(roomCode);
-      restPollTimer = setInterval(() => {
-        if (!document.hidden) {
-          pullAllFromRest(state.roomCode);
-        }
-      }, 6000);
-    }
-
     function getSavedRoomCode() {
       try {
-        const saved = localStorage.getItem(ROOM_PREF_KEY);
-        return (saved || 'POSKIRAN-ANA').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '') || 'POSKIRAN-ANA';
+        return normalizeRoomCode(localStorage.getItem(ROOM_PREF_KEY));
       } catch (e) {
         return 'POSKIRAN-ANA';
       }
     }
 
     function getProdKey(room) {
-      const clean = (room || 'POSKIRAN-ANA').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '') || 'POSKIRAN-ANA';
-      return `${SYNC_PREFIX}${clean}_prod`;
+      return `${SYNC_PREFIX}${normalizeRoomCode(room)}_prod`;
     }
 
     function getRepairKey(room) {
-      const clean = (room || 'POSKIRAN-ANA').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '') || 'POSKIRAN-ANA';
-      return `${SYNC_PREFIX}${clean}_repair`;
+      return `${SYNC_PREFIX}${normalizeRoomCode(room)}_repair`;
     }
 
     function createEmptyProduction() {
@@ -667,11 +603,10 @@
       };
     }
 
-    // --- 2. UYGULAMA DURUMU (STATE) ---
-    const initialRoom = getSavedRoomCode();
+    // --- UYGULAMA DURUMU (STATE) ---
     let state = {
-      roomCode: initialRoom,
-      selectedFilter: 'ALL', // 'ALL' | 'KMR' | 'HZRLK' | 'MNTJ' | 'UKP'
+      roomCode: getSavedRoomCode(),
+      selectedFilter: 'ALL',
       operationFilters: { KMR: 'ALL', HZRLK: 'ALL', MNTJ: 'ALL', UKP: 'ALL' },
       pageScale: 1.0,
       repairScale: 1.0,
@@ -694,7 +629,17 @@
 
     const appId = typeof __app_id !== 'undefined' ? __app_id : 'poskiran-konfeksiyon-prod';
 
-    // --- 3. NORMALİZASYON YARDIMCILARI ---
+    function startRestPolling(roomCode) {
+      if (restPollTimer) clearInterval(restPollTimer);
+      pullAllFromRest(roomCode);
+      restPollTimer = setInterval(() => {
+        if (!document.hidden) {
+          pullAllFromRest(state.roomCode);
+        }
+      }, 6000);
+    }
+
+    // --- NORMALİZASYON YARDIMCILARI ---
     function normalizeProduction(raw) {
       const src = raw?.production || raw?.departments || raw || {};
       const out = {};
@@ -749,28 +694,11 @@
       };
     }
 
-    let lastProdHash = '';
-    let lastRepairHash = '';
-
-    function computeSimpleHash(obj) {
-      try {
-        const s = JSON.stringify(obj);
-        let h = 0;
-        for (let i = 0; i < s.length; i++) {
-          h = ((h << 5) - h + s.charCodeAt(i)) | 0;
-        }
-        return String(h);
-      } catch (e) {
-        return '';
-      }
-    }
-
     async function fetchWithTimeout(url, options = {}, timeoutMs = 5000) {
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), timeoutMs);
       try {
-        const res = await fetch(url, { ...options, signal: controller.signal });
-        return res;
+        return await fetch(url, { ...options, signal: controller.signal });
       } finally {
         clearTimeout(timer);
       }
@@ -779,7 +707,7 @@
     async function pullRestSlot(slotName) {
       let reachOk = false;
 
-      // 1. Öncelikli kaynak: textdb.dev (Kalite Güvence ile aynı kararlı kaynak)
+      // 1. Öncelikli kaynak: textdb.dev
       try {
         const tdbRes = await fetchWithTimeout(`${CLOUD_TEXTDB_BASE}/poskiran_konf_${slotName.toLowerCase()}?_=${Date.now()}`, {
           method: 'GET',
@@ -795,7 +723,7 @@
         }
       } catch (e) {}
 
-      // 2. Yedek: ntfy.sh (since=all)
+      // 2. Yedek: ntfy.sh
       try {
         const topic = getNtfyTopic(slotName);
         const ntfyRes = await fetchWithTimeout(`${CLOUD_NTFY_BASE}/${topic}/json?poll=1&since=all&_=${Date.now()}`, {
@@ -827,7 +755,7 @@
         }
       } catch (e) {}
 
-      // 2. Yedek: keyvalue.immanuel.co üzerinden oku
+      // 3. Yedek: keyvalue.immanuel.co
       try {
         const kvRes = await fetchWithTimeout(`${CLOUD_KV_BASE}/GetValue/${CLOUD_KV_APP_KEY}/${encodeURIComponent(slotName)}?t=${Date.now()}`, {
           method: 'GET',
@@ -854,7 +782,7 @@
       }
 
       const clean = normalizeRoomCode(roomCode);
-      const [prodRes, repairRes, kaliteRes] = await Promise.all([
+      const [prodRes, repairRes] = await Promise.all([
         pullRestSlot(`${clean}_prod`),
         pullRestSlot(`${clean}_repair`),
         pullKaliteFromCloud(clean)
@@ -1008,6 +936,12 @@
           await pullAllFromRest(state.roomCode);
           return;
         }
+        const [{ initializeApp }, { getAuth, signInAnonymously, signInWithCustomToken }, { getFirestore, doc, onSnapshot }] = await Promise.all([
+          import('https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js'),
+          import('https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js'),
+          import('https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js')
+        ]);
+
         const firebaseConfig = JSON.parse(__firebase_config);
         const app = initializeApp(firebaseConfig);
         auth = getAuth(app);
@@ -1021,29 +955,24 @@
 
         currentUser = auth.currentUser;
         if (currentUser) {
-          subscribeFirestoreBoth(state.roomCode);
+          subscribeFirestoreBoth(state.roomCode, doc, onSnapshot);
         }
       } catch (err) {
-        console.warn('Firestore bağlantısı atlandı, REST bulut katmanı devrede:', err);
         await pullAllFromRest(state.roomCode);
       }
     }
 
-    function subscribeFirestoreBoth(roomCode) {
-      if (!db || !currentUser) return;
-      if (unsubProd) {
-        try { unsubProd(); } catch (e) {}
-      }
-      if (unsubRepair) {
-        try { unsubRepair(); } catch (e) {}
-      }
+    function subscribeFirestoreBoth(roomCode, docFn, onSnapshotFn) {
+      if (!db || !currentUser || !docFn || !onSnapshotFn) return;
+      if (unsubProd) { try { unsubProd(); } catch (e) {} }
+      if (unsubRepair) { try { unsubRepair(); } catch (e) {} }
 
       try {
-        const clean = (roomCode || 'POSKIRAN-ANA').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '') || 'POSKIRAN-ANA';
-        const prodRef = doc(db, 'artifacts', appId, 'public', 'data', `room_${clean}_prod`, 'state');
-        const repairRef = doc(db, 'artifacts', appId, 'public', 'data', `room_${clean}_repair`, 'state');
+        const clean = normalizeRoomCode(roomCode);
+        const prodRef = docFn(db, 'artifacts', appId, 'public', 'data', `room_${clean}_prod`, 'state');
+        const repairRef = docFn(db, 'artifacts', appId, 'public', 'data', `room_${clean}_repair`, 'state');
 
-        unsubProd = onSnapshot(prodRef, (snap) => {
+        unsubProd = onSnapshotFn(prodRef, (snap) => {
           if (snap.exists()) {
             const data = snap.data();
             const ts = Number(data?.updatedAt) || 0;
@@ -1053,7 +982,7 @@
           }
         }, () => {});
 
-        unsubRepair = onSnapshot(repairRef, (snap) => {
+        unsubRepair = onSnapshotFn(repairRef, (snap) => {
           if (snap.exists()) {
             const data = snap.data();
             const ts = Number(data?.updatedAt) || 0;
@@ -1069,8 +998,6 @@
       const icon = document.getElementById('syncSpinIcon');
       if (icon) icon.classList.add('animate-spin');
       updateSyncUI('syncing', 'Eşitleniyor...');
-      lastProdHash = '';
-      lastRepairHash = '';
       try {
         await pullAllFromRest(state.roomCode);
         showToast(`"${state.roomCode}" odası bulutla eşitlendi.`);
@@ -1122,15 +1049,10 @@
       state.roomCode = val;
       try { localStorage.setItem(ROOM_PREF_KEY, val); } catch (e) {}
 
-      lastProdHash = '';
-      lastRepairHash = '';
       loadCachedLocalData(val);
       renderAll();
       renderRepairModalTable();
 
-      if (db && currentUser) {
-        subscribeFirestoreBoth(val);
-      }
       startRestPolling(val);
       await pullAllFromRest(val);
       showToast(`Senkron oda kodu "${val}" olarak bağlandı.`);
@@ -1535,7 +1457,6 @@
         link.click();
         showToast(`${dept.code} PNG indirildi.`);
       } catch (err) {
-        console.error('PNG hatası:', err);
         showToast('PNG oluşturulurken hata oluştu.', true);
       } finally {
         cardEl.style.width = prevCardWidth;
@@ -1584,11 +1505,7 @@
         });
         const imgData = canvas.toDataURL('image/png');
         const { jsPDF } = window.jspdf;
-        const pdf = new jsPDF({
-          orientation: 'landscape',
-          unit: 'mm',
-          format: 'a4'
-        });
+        const pdf = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
 
         const pageWidth = pdf.internal.pageSize.getWidth();
         const pageHeight = pdf.internal.pageSize.getHeight();
@@ -1615,7 +1532,6 @@
         pdf.save(`POSKIRAN_${dept.id}_Anlik_Takip_${getFileStamp()}.pdf`);
         showToast(`${dept.code} PDF indirildi.`);
       } catch (err) {
-        console.error('PDF hatası:', err);
         showToast('PDF oluşturulurken hata oluştu.', true);
       } finally {
         cardEl.style.width = prevCardWidth;
@@ -1651,16 +1567,7 @@
       ];
 
       m.personnel.forEach(p => {
-        aoa.push([
-          p.name,
-          p.operation,
-          p.hourlyTarget,
-          ...p.slots,
-          p.target,
-          p.actual,
-          p.diff,
-          `%${p.perfPct}`
-        ]);
+        aoa.push([p.name, p.operation, p.hourlyTarget, ...p.slots, p.target, p.actual, p.diff, `%${p.perfPct}`]);
       });
 
       const slotTotals = Array.from({ length: 9 }, (_, idx) =>
@@ -1669,28 +1576,10 @@
       const hourlySum = m.personnel.reduce((sum, p) => sum + (Number(p.hourlyTarget) || 0), 0);
 
       aoa.push([]);
-      aoa.push([
-        `${dept.code} GENEL TOPLAM`,
-        `${m.personnel.length} Personel`,
-        hourlySum,
-        ...slotTotals,
-        m.totalTarget,
-        m.totalActual,
-        m.totalDiff,
-        `%${m.perfPct}`
-      ]);
+      aoa.push([`${dept.code} GENEL TOPLAM`, `${m.personnel.length} Personel`, hourlySum, ...slotTotals, m.totalTarget, m.totalActual, m.totalDiff, `%${m.perfPct}`]);
 
       const ws = XLSX.utils.aoa_to_sheet(aoa);
-      ws['!cols'] = [
-        { wch: 22 },
-        { wch: 22 },
-        { wch: 14 },
-        ...Array(9).fill({ wch: 13 }),
-        { wch: 15 },
-        { wch: 14 },
-        { wch: 14 },
-        { wch: 14 }
-      ];
+      ws['!cols'] = [{ wch: 22 }, { wch: 22 }, { wch: 14 }, ...Array(9).fill({ wch: 13 }), { wch: 15 }, { wch: 14 }, { wch: 14 }, { wch: 14 }];
 
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, dept.code.replace('.', ''));
@@ -1698,7 +1587,7 @@
       showToast(`${dept.code} Excel (.xlsx) indirildi.`);
     };
 
-    // --- 9. SALT-OKUNUR TAMİR TAB. GÖRÜNTÜLEYİCİ MODALI (BAŞLIK METNİ YOK) ---
+    // --- SALT-OKUNUR TAMİR TAB. GÖRÜNTÜLEYİCİ MODALI ---
     window.openRepairModal = () => {
       const modal = document.getElementById('repairViewerModal');
       modal.classList.remove('hidden');
@@ -1722,8 +1611,6 @@
       if (!headRow || !tbody || !tfoot) return;
 
       const colCount = rep.headers.length;
-
-      // Sarı, turuncu, kehribar ve siyah temalı başlıklar, Kırmızı SAATLİK TAMİR TOPLAM & TAMİR %, Yeşil SAĞLAM TOPLAM
       const defectHeads = rep.headers.map(h => `
         <th class="px-2 py-3 bg-[#fffbeb] text-[#9a3412] border-r border-[#fcd34d] min-w-[92px] uppercase">
           ${escapeHtml(h).replace(/\n/g, '<br/>')}
@@ -1754,7 +1641,6 @@
         const goodVal = Number(row.goodTotal) || 0;
         grandRepair += rowRepair;
         grandGood += goodVal;
-
         const pct = goodVal > 0 ? ((rowRepair / goodVal) * 100).toFixed(1) : '0.0';
 
         return `
@@ -1829,8 +1715,7 @@
       const avail = vp.clientWidth - 36;
       const natural = tbl.scrollWidth || 1240;
       if (natural > avail && avail > 260) {
-        const s = Math.max(0.45, Math.floor((avail / natural) * 100) / 100);
-        applyRepairScale(s);
+        applyRepairScale(Math.max(0.45, Math.floor((avail / natural) * 100) / 100));
       } else {
         applyRepairScale(1.0);
       }
@@ -1861,20 +1746,13 @@
       if (scrollWrap) scrollWrap.style.overflowX = 'visible';
 
       try {
-        const canvas = await html2canvas(captureEl, {
-          scale: 2,
-          width: fullWidth,
-          windowWidth: fullWidth + 64,
-          backgroundColor: '#ffffff',
-          useCORS: true
-        });
+        const canvas = await html2canvas(captureEl, { scale: 2, width: fullWidth, windowWidth: fullWidth + 64, backgroundColor: '#ffffff', useCORS: true });
         const link = document.createElement('a');
         link.download = `POSKIRAN_TAMIR_TAB_${getFileStamp()}.png`;
         link.href = canvas.toDataURL('image/png');
         link.click();
         showToast('Tamir Tablosu PNG indirildi.');
       } catch (err) {
-        console.error('PNG hatası:', err);
         showToast('PNG oluşturulurken hata oluştu.', true);
       } finally {
         captureEl.style.width = prevCapWidth;
@@ -1913,20 +1791,10 @@
       if (scrollWrap) scrollWrap.style.overflowX = 'visible';
 
       try {
-        const canvas = await html2canvas(captureEl, {
-          scale: 2,
-          width: fullWidth,
-          windowWidth: fullWidth + 64,
-          backgroundColor: '#ffffff',
-          useCORS: true
-        });
+        const canvas = await html2canvas(captureEl, { scale: 2, width: fullWidth, windowWidth: fullWidth + 64, backgroundColor: '#ffffff', useCORS: true });
         const imgData = canvas.toDataURL('image/png');
         const { jsPDF } = window.jspdf;
-        const pdf = new jsPDF({
-          orientation: 'landscape',
-          unit: 'mm',
-          format: 'a4'
-        });
+        const pdf = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
 
         const pageWidth = pdf.internal.pageSize.getWidth();
         const pageHeight = pdf.internal.pageSize.getHeight();
@@ -1948,7 +1816,6 @@
         pdf.save(`POSKIRAN_TAMIR_TAB_${getFileStamp()}.pdf`);
         showToast('Tamir Tablosu PDF indirildi.');
       } catch (err) {
-        console.error('PDF hatası:', err);
         showToast('PDF oluşturulurken hata oluştu.', true);
       } finally {
         captureEl.style.width = prevCapWidth;
@@ -1962,7 +1829,7 @@
       }
     };
 
-    // --- 10. ÖRNEK ÖNİZLEME VERİSİ (İSTEĞE BAĞLI TEK TIKLA TEST İÇİN) ---
+    // --- ÖRNEK ÖNİZLEME VERİSİ ---
     window.loadSamplePreviewData = () => {
       state.production = normalizeProduction({
         KMR: [
@@ -1983,15 +1850,12 @@
       showToast('Örnek önizleme verileri yüklendi.');
     };
 
-    // --- 11. CANLI SAAT, TARİH VE TOAST ---
+    // --- CANLI SAAT, TARİH VE TOAST ---
     function startClock() {
       const tick = () => {
         const now = new Date();
         document.getElementById('liveDateText').textContent = now.toLocaleDateString('tr-TR', {
-          weekday: 'long',
-          year: 'numeric',
-          month: 'long',
-          day: 'numeric'
+          weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
         });
         document.getElementById('liveClockText').textContent = now.toLocaleTimeString('tr-TR');
       };
@@ -2095,18 +1959,56 @@
       modal.classList.remove('flex');
     };
 
-    window.openRoKaliteImage = (rowId, slotIdx) => {
-      const list = state.kalite[state.activeKaliteDept] || [];
-      const row = list.find(r => r.id === rowId);
-      const imgObj = row?.slotImages?.[slotIdx];
-      if (!imgObj || !imgObj.dataUrl) return;
-      document.getElementById('roKaliteImgEl').src = imgObj.dataUrl;
-      document.getElementById('roKaliteImgMeta').textContent = `${row.name || '-'} • ${TIME_SLOTS[slotIdx] || ''}`;
+    window.openRoKaliteImage = (encodedRowId, slotIdx) => {
+      const rowId = decodeURIComponent(String(encodedRowId ?? ''));
+      const list = Array.isArray(state.kalite[state.activeKaliteDept])
+        ? state.kalite[state.activeKaliteDept]
+        : [];
+
+      const row = list.find(r => String(r?.id) === String(rowId));
+      if (!row) {
+        showToast('Kayıt satırı bulunamadı.', true);
+        return;
+      }
+
+      const sIdx = Number(slotIdx);
+      const imgSrc = getKaliteImageSrc(row.slotImages?.[sIdx]);
+
+      if (!imgSrc) {
+        showToast('Bu hücreye ait fotoğraf verisi bulunamadı.', true);
+        return;
+      }
+
+      const imgEl = document.getElementById('roKaliteImgEl');
+      const metaEl = document.getElementById('roKaliteImgMeta');
       const modal = document.getElementById('roKaliteImageModal');
+      if (!imgEl || !modal) return;
+
+      imgEl.onerror = () => {
+        showToast('Fotoğraf yüklenemedi veya formatı desteklenmiyor.', true);
+      };
+      imgEl.src = imgSrc;
+      if (metaEl) {
+        metaEl.textContent = `${row.name || '-'} • ${TIME_SLOTS[sIdx] || ''}`;
+      }
+
       modal.classList.remove('hidden');
       modal.classList.add('flex');
       if (window.lucide) lucide.createIcons();
     };
+
+    document.getElementById('roKaliteImageModal')?.addEventListener('click', (e) => {
+      if (e.target.id === 'roKaliteImageModal') window.closeRoKaliteImageModal();
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        const imgModal = document.getElementById('roKaliteImageModal');
+        if (imgModal && !imgModal.classList.contains('hidden')) {
+          window.closeRoKaliteImageModal();
+        }
+      }
+    });
 
     window.closeRoKaliteImageModal = () => {
       const modal = document.getElementById('roKaliteImageModal');
@@ -2173,11 +2075,12 @@
             ${r.slots.map((v, idx) => {
               const has = v !== null && v !== undefined && v !== '';
               const n = has ? Number(v) : 0;
-              const hasImg = Boolean(r.slotImages?.[idx]?.dataUrl);
+              const imgSrc = getKaliteImageSrc(r.slotImages?.[idx]);
+              const hasImg = Boolean(imgSrc);
               const cls = !has ? 'text-slate-400 bg-white' : (n === 1 ? 'bg-emerald-50 text-emerald-700 font-extrabold' : (n > 1 ? 'bg-red-50 text-red-700 font-extrabold' : 'text-slate-600 bg-white'));
               return `<td class="p-1.5 border-r border-slate-200 text-center font-mono-num ${cls}">
                 <div>${has ? n : '-'}</div>
-                ${hasImg ? `<button type="button" onclick="openRoKaliteImage('${r.id}', ${idx})" data-html2canvas-ignore="true" class="mt-1 w-full py-0.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-bold flex items-center justify-center gap-1 cursor-pointer"><i data-lucide="image" class="w-3 h-3"></i><span>Görsel</span></button>` : ''}
+                ${hasImg ? `<button type="button" onclick="openRoKaliteImage('${encodeURIComponent(String(r.id ?? ''))}', ${idx})" data-html2canvas-ignore="true" class="mt-1 w-full py-0.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-bold flex items-center justify-center gap-1 cursor-pointer"><i data-lucide="image" class="w-3 h-3"></i><span>Görsel</span></button>` : ''}
               </td>`;
             }).join('')}
             <td class="px-2 py-2 border-r border-slate-200 text-center font-mono-num font-black bg-slate-50">${r.total}</td>
@@ -2269,7 +2172,7 @@
       }
     };
 
-    // --- 12. BAŞLANGIÇ ---
+    // --- BAŞLANGIÇ ---
     window.onload = () => {
       startClock();
       initThreeLayerSync();
