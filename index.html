@@ -445,7 +445,6 @@
     const CLOUD_NTFY_BASE = 'https://ntfy.sh';
     const CLOUD_TEXTDB_BASE = 'https://textdb.dev/api/data';
 
-    // Bulut senkronu sırasında base64 metninde '+' karakterleri boşluğa dönüşmüşse onar
     function repairBase64DataUrl(src) {
       if (!src || typeof src !== 'string') return '';
       const s = src.trim();
@@ -460,7 +459,6 @@
       return s;
     }
 
-    // Cloudinary/HTTP URL veya onarılmış Base64 görsel kaynağını döndür
     function getKaliteImageSrc(imgRaw) {
       if (!imgRaw) return '';
       const raw = typeof imgRaw === 'string'
@@ -603,7 +601,6 @@
       };
     }
 
-    // --- UYGULAMA DURUMU (STATE) ---
     let state = {
       roomCode: getSavedRoomCode(),
       selectedFilter: 'ALL',
@@ -639,7 +636,6 @@
       }, 6000);
     }
 
-    // --- NORMALİZASYON YARDIMCILARI ---
     function normalizeProduction(raw) {
       const src = raw?.production || raw?.departments || raw || {};
       const out = {};
@@ -707,7 +703,6 @@
     async function pullRestSlot(slotName) {
       let reachOk = false;
 
-      // 1. Öncelikli kaynak: textdb.dev
       try {
         const tdbRes = await fetchWithTimeout(`${CLOUD_TEXTDB_BASE}/poskiran_konf_${slotName.toLowerCase()}?_=${Date.now()}`, {
           method: 'GET',
@@ -723,7 +718,6 @@
         }
       } catch (e) {}
 
-      // 2. Yedek: ntfy.sh
       try {
         const topic = getNtfyTopic(slotName);
         const ntfyRes = await fetchWithTimeout(`${CLOUD_NTFY_BASE}/${topic}/json?poll=1&since=all&_=${Date.now()}`, {
@@ -755,7 +749,6 @@
         }
       } catch (e) {}
 
-      // 3. Yedek: keyvalue.immanuel.co
       try {
         const kvRes = await fetchWithTimeout(`${CLOUD_KV_BASE}/GetValue/${CLOUD_KV_APP_KEY}/${encodeURIComponent(slotName)}?t=${Date.now()}`, {
           method: 'GET',
@@ -796,7 +789,7 @@
       if (prodData) {
         const prodPayload = prodData.production || prodData.departments;
         const remoteTs = Number(prodData.updatedAt) || 0;
-        if (prodPayload && remoteTs >= (Number(state.prodUpdatedAt) || 0)) {
+        if (prodPayload && remoteTs > (Number(state.prodUpdatedAt) || 0)) {
           applyIncomingProd(prodData, remoteTs, 'Bulut Senkron Aktif');
           updatedAny = true;
         }
@@ -804,7 +797,7 @@
       if (repairData) {
         const repPayload = repairData.repair || repairData;
         const remoteTs = Number(repairData.updatedAt) || 0;
-        if (repPayload && remoteTs >= (Number(state.repairUpdatedAt) || 0)) {
+        if (repPayload && remoteTs > (Number(state.repairUpdatedAt) || 0)) {
           applyIncomingRepair(repairData, remoteTs, 'Bulut Senkron Aktif');
           updatedAny = true;
         }
@@ -976,7 +969,7 @@
           if (snap.exists()) {
             const data = snap.data();
             const ts = Number(data?.updatedAt) || 0;
-            if (ts >= state.prodUpdatedAt && (data?.production || data?.departments)) {
+            if (ts > state.prodUpdatedAt && (data?.production || data?.departments)) {
               applyIncomingProd(data, ts, 'Bulut Senkron Aktif');
             }
           }
@@ -986,7 +979,7 @@
           if (snap.exists()) {
             const data = snap.data();
             const ts = Number(data?.updatedAt) || 0;
-            if (ts >= state.repairUpdatedAt && (data?.repair || data)) {
+            if (ts > state.repairUpdatedAt && (data?.repair || data)) {
               applyIncomingRepair(data.repair || data, ts, 'Bulut Senkron Aktif');
             }
           }
@@ -1264,6 +1257,15 @@
       const grid = document.getElementById('departmentsGrid');
       if (!grid) return;
 
+      // Yenileme öncesi mevcut yatay kaydırma (scrollLeft) pozisyonlarını kaydet
+      const vpEl = document.getElementById('dashboardViewport');
+      const savedViewportScroll = vpEl ? vpEl.scrollLeft : 0;
+      const savedScrolls = {};
+      DEPARTMENTS.forEach(d => {
+        const wrap = document.getElementById(`dept-table-wrap-${d.id}`);
+        if (wrap) savedScrolls[d.id] = wrap.scrollLeft;
+      });
+
       const targetDepts = state.selectedFilter === 'ALL'
         ? DEPARTMENTS
         : DEPARTMENTS.filter(d => d.id === state.selectedFilter);
@@ -1350,18 +1352,49 @@
               `;
             }).join('');
 
+        // Filtrelenmiş satırlara göre alt sütun toplamları
+        const sumHourly = filteredPersonnel.reduce((acc, p) => acc + (Number(p.hourlyTarget) || 0), 0);
+        const sumSlots = Array.from({ length: 9 }, (_, idx) =>
+          filteredPersonnel.reduce((acc, p) => {
+            const v = p.slots?.[idx];
+            return acc + (v !== null && v !== undefined && v !== '' ? (Number(v) || 0) : 0);
+          }, 0)
+        );
+        const sumTarget = filteredPersonnel.reduce((acc, p) => acc + (Number(p.target) || 0), 0);
+        const sumActual = filteredPersonnel.reduce((acc, p) => acc + (Number(p.actual) || 0), 0);
+        const sumDiff = sumActual - sumTarget;
+        const sumPct = sumTarget > 0 ? Math.round((sumActual / sumTarget) * 100) : (sumActual > 0 ? 100 : 0);
+        const isSumNeg = sumDiff < 0;
+
+        const footerHtml = filteredPersonnel.length === 0 ? '' : `
+          <tfoot class="bg-slate-900 text-white font-mono-num font-black text-[11px] border-t-2 border-slate-700">
+            <tr>
+              <td colspan="2" class="px-2.5 py-2.5 border-r border-slate-700 uppercase tracking-tight">
+                ${dept.code} ${activeOp !== 'ALL' ? `(${escapeHtml(activeOp)})` : 'GENEL'} TOPLAM (${filteredPersonnel.length})
+              </td>
+              <td class="px-1.5 py-2.5 border-r border-slate-700 text-center text-amber-300">${sumHourly}</td>
+              ${sumSlots.map(s => `<td class="px-1 py-2.5 border-r border-slate-700 text-center">${s}</td>`).join('')}
+              <td class="px-2 py-2.5 border-r border-slate-700 text-center text-amber-300">${sumTarget}</td>
+              <td class="px-2 py-2.5 border-r border-slate-700 text-center text-sky-400">${sumActual}</td>
+              <td class="px-2 py-2.5 text-center whitespace-nowrap ${isSumNeg ? 'bg-red-700 text-white' : 'bg-emerald-700 text-white'}">
+                ${sumDiff > 0 ? '+' : ''}${sumDiff} (%${sumPct})
+              </td>
+            </tr>
+          </tfoot>
+        `;
+
         return `
           <div id="dept-card-${dept.id}" class="bg-white rounded-2xl border border-slate-300 shadow-xs overflow-hidden flex flex-col">
             <div class="px-4 py-3 flex flex-wrap items-center justify-between gap-2" style="background-color:${dept.color}; color:${dept.textColor};">
               <div>
                 <h2 class="text-sm sm:text-base font-black tracking-tight">${dept.code} — ${dept.fullName}</h2>
-                <div class="text-[11px] font-bold opacity-90">${m.personnel.length} Personel</div>
+                <div class="text-[11px] font-bold opacity-90">${filteredPersonnel.length} Personel${activeOp !== 'ALL' ? ` • ${escapeHtml(activeOp)}` : ''}</div>
               </div>
               <div class="flex items-center gap-2 font-mono-num text-xs font-black">
-                <span class="px-2 py-1 rounded-lg bg-black/15">Hedef: ${m.totalTarget}</span>
-                <span class="px-2 py-1 rounded-lg bg-black/15">Adet: ${m.totalActual}</span>
-                <span class="px-2 py-1 rounded-lg ${isDeptNeg ? 'bg-red-700 text-white' : 'bg-emerald-800 text-white'}">
-                  ${m.totalDiff > 0 ? '+' : ''}${m.totalDiff} (%${m.perfPct})
+                <span class="px-2 py-1 rounded-lg bg-black/15">Hedef: ${sumTarget}</span>
+                <span class="px-2 py-1 rounded-lg bg-black/15">Adet: ${sumActual}</span>
+                <span class="px-2 py-1 rounded-lg ${isSumNeg ? 'bg-red-700 text-white' : 'bg-emerald-800 text-white'}">
+                  ${sumDiff > 0 ? '+' : ''}${sumDiff} (%${sumPct})
                 </span>
               </div>
             </div>
@@ -1384,6 +1417,7 @@
                 <tbody class="divide-y divide-slate-200">
                   ${rowsHtml}
                 </tbody>
+                ${footerHtml}
               </table>
             </div>
 
@@ -1404,6 +1438,21 @@
           </div>
         `;
       }).join('');
+
+      // DOM güncellendikten hemen sonra yatay kaydırma pozisyonlarını geri yükle
+      const restoreScrolls = () => {
+        if (vpEl && savedViewportScroll > 0) {
+          vpEl.scrollLeft = savedViewportScroll;
+        }
+        Object.keys(savedScrolls).forEach(deptId => {
+          const wrap = document.getElementById(`dept-table-wrap-${deptId}`);
+          if (wrap && savedScrolls[deptId] > 0) {
+            wrap.scrollLeft = savedScrolls[deptId];
+          }
+        });
+      };
+      restoreScrolls();
+      requestAnimationFrame(restoreScrolls);
     }
 
     function renderAll() {
@@ -1451,8 +1500,11 @@
           backgroundColor: '#ffffff',
           useCORS: true
         });
-        const fileName = `POSKIRAN_${dept.id}_Anlik_Takip_${getFileStamp()}.png`;
-        await window.savePngSmart(canvas, fileName, `${dept.code} PNG indirildi.`);
+        const link = document.createElement('a');
+        link.download = `POSKIRAN_${dept.id}_Anlik_Takip_${getFileStamp()}.png`;
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+        showToast(`${dept.code} PNG indirildi.`);
       } catch (err) {
         showToast('PNG oluşturulurken hata oluştu.', true);
       } finally {
@@ -1584,7 +1636,6 @@
       showToast(`${dept.code} Excel (.xlsx) indirildi.`);
     };
 
-    // --- SALT-OKUNUR TAMİR TAB. GÖRÜNTÜLEYİCİ MODALI ---
     window.openRepairModal = () => {
       const modal = document.getElementById('repairViewerModal');
       modal.classList.remove('hidden');
@@ -1744,8 +1795,11 @@
 
       try {
         const canvas = await html2canvas(captureEl, { scale: 2, width: fullWidth, windowWidth: fullWidth + 64, backgroundColor: '#ffffff', useCORS: true });
-        const fileName = `POSKIRAN_TAMIR_TAB_${getFileStamp()}.png`;
-        await window.savePngSmart(canvas, fileName, 'Tamir Tablosu PNG indirildi.');
+        const link = document.createElement('a');
+        link.download = `POSKIRAN_TAMIR_TAB_${getFileStamp()}.png`;
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+        showToast('Tamir Tablosu PNG indirildi.');
       } catch (err) {
         showToast('PNG oluşturulurken hata oluştu.', true);
       } finally {
@@ -1823,7 +1877,6 @@
       }
     };
 
-    // --- ÖRNEK ÖNİZLEME VERİSİ ---
     window.loadSamplePreviewData = () => {
       state.production = normalizeProduction({
         KMR: [
@@ -1844,7 +1897,6 @@
       showToast('Örnek önizleme verileri yüklendi.');
     };
 
-    // --- CANLI SAAT, TARİH VE TOAST ---
     function startClock() {
       const tick = () => {
         const now = new Date();
@@ -1876,7 +1928,6 @@
       updateRepairScaleLayout();
     });
 
-    // --- IN LİNE (KALİTE GÜVENCE) SALT-OKUNUR MODÜLÜ ---
     async function pullKaliteFromCloud(roomCode) {
       const clean = normalizeRoomCode(roomCode);
       const slotName = `${clean}_kalite`;
@@ -2109,8 +2160,11 @@
       if (wrap) wrap.style.overflowX = 'visible';
       try {
         const canvas = await html2canvas(cap, { scale: 2, width: fullW, windowWidth: fullW + 40, backgroundColor: '#ffffff', useCORS: true });
-        const fileName = `POSKIRAN_INLINE_KALITE_${state.activeKaliteDept}_${getFileStamp()}.png`;
-        await window.savePngSmart(canvas, fileName, 'PNG indirildi.');
+        const link = document.createElement('a');
+        link.download = `POSKIRAN_INLINE_KALITE_${state.activeKaliteDept}_${getFileStamp()}.png`;
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+        showToast('PNG indirildi.');
       } catch (e) {
         showToast('PNG hatası oluştu.', true);
       } finally {
@@ -2163,263 +2217,10 @@
       }
     };
 
-    // --- BAŞLANGIÇ ---
     window.onload = () => {
       startClock();
       initThreeLayerSync();
     };
-  
-    /* === iOS PWA PNG İNDİRME (navigator.share + Yedek Kaydetme Modalı) === */
-    (function setupIosPngSaveHelper() {
-      let currentPngBlob = null;
-      let currentPngUrl = null;
-      let currentPngDataUrl = null;
-      let currentPngFileName = 'POSKIRAN_GORSEL.png';
-
-      function isIosDevice() {
-        const ua = navigator.userAgent || '';
-        return /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-      }
-
-      function isStandalonePwa() {
-        return Boolean(
-          window.navigator.standalone === true ||
-          (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches)
-        );
-      }
-
-      function dataUrlToBlob(dataUrl) {
-        const parts = dataUrl.split(',');
-        const mimeMatch = parts[0].match(/:(.*?);/);
-        const mime = mimeMatch ? mimeMatch[1] : 'image/png';
-        const bstr = atob(parts[1] || '');
-        let n = bstr.length;
-        const u8arr = new Uint8Array(n);
-        while (n--) u8arr[n] = bstr.charCodeAt(n);
-        return new Blob([u8arr], { type: mime });
-      }
-
-      function canvasToBlobAsync(canvas) {
-        return new Promise((resolve) => {
-          try {
-            if (typeof canvas.toBlob === 'function') {
-              canvas.toBlob((blob) => resolve(blob), 'image/png', 1.0);
-            } else {
-              resolve(dataUrlToBlob(canvas.toDataURL('image/png')));
-            }
-          } catch (e) {
-            try { resolve(dataUrlToBlob(canvas.toDataURL('image/png'))); } catch (_) { resolve(null); }
-          }
-        });
-      }
-
-      function formatBytes(bytes) {
-        if (!bytes || bytes <= 0) return '';
-        if (bytes < 1024) return bytes + ' B';
-        if (bytes < 1048576) return (bytes / 1024).toFixed(1) + ' KB';
-        return (bytes / 1048576).toFixed(2) + ' MB';
-      }
-
-      function ensureModal() {
-        let modal = document.getElementById('iosPngSaveModal');
-        if (modal) return modal;
-
-        modal = document.createElement('div');
-        modal.id = 'iosPngSaveModal';
-        modal.style.cssText = [
-          'position:fixed', 'inset:0', 'z-index:99999',
-          'background:rgba(15,23,42,0.78)', 'backdrop-filter:blur(6px)',
-          'display:none', 'align-items:center', 'justify-content:center', 'padding:16px'
-        ].join(';');
-
-        modal.innerHTML = `
-          <div style="width:100%;max-width:540px;max-height:92vh;display:flex;flex-direction:column;background:#ffffff;border-radius:16px;overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,0.4);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#0f172a;">
-            <div style="display:flex;align-items:center;justify-content:space-between;padding:12px 16px;background:linear-gradient(90deg,#0f172a,#1e293b);color:#ffffff;">
-              <div style="min-width:0;">
-                <div style="font-size:14px;font-weight:800;letter-spacing:0.2px;">PNG Görseli Kaydet / Paylaş</div>
-                <div id="iosPngSaveMeta" style="font-size:11px;color:#cbd5e1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px;"></div>
-              </div>
-              <button type="button" id="iosPngCloseBtn" style="border:none;background:rgba(255,255,255,0.16);color:#fff;width:32px;height:32px;border-radius:8px;font-size:18px;font-weight:700;cursor:pointer;line-height:1;">&times;</button>
-            </div>
-            <div style="padding:12px;background:#f1f5f9;overflow:auto;flex:1;display:flex;align-items:center;justify-content:center;">
-              <img id="iosPngPreviewImg" alt="PNG Önizleme" style="max-width:100%;max-height:52vh;border-radius:8px;background:#fff;box-shadow:0 4px 16px rgba(15,23,42,0.12);-webkit-touch-callout:default;user-select:auto;" />
-            </div>
-            <div style="padding:12px 16px;background:#ffffff;border-top:1px solid #e2e8f0;display:flex;flex-direction:column;gap:8px;">
-              <div style="font-size:12px;color:#475569;line-height:1.35;text-align:center;">
-                iPhone / iPad'de <strong>"Paylaş / Fotoğraflara Kaydet"</strong> düğmesine basabilir veya görsele <strong>uzun basıp "Fotoğraflara Kaydet"</strong> seçeneğini kullanabilirsiniz.
-              </div>
-              <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;">
-                <button type="button" id="iosPngShareBtn" style="flex:1 1 160px;border:none;border-radius:10px;padding:10px 14px;background:#059669;color:#fff;font-size:13px;font-weight:700;cursor:pointer;">Paylaş / Fotoğraflara Kaydet</button>
-                <button type="button" id="iosPngDownloadBtn" style="flex:1 1 130px;border:none;border-radius:10px;padding:10px 14px;background:#0f172a;color:#fff;font-size:13px;font-weight:700;cursor:pointer;">Cihaza İndir</button>
-                <button type="button" id="iosPngOpenBtn" style="flex:1 1 130px;border:1px solid #cbd5e1;border-radius:10px;padding:10px 14px;background:#f8fafc;color:#0f172a;font-size:13px;font-weight:700;cursor:pointer;">Tarayıcıda Aç</button>
-              </div>
-            </div>
-          </div>
-        `;
-
-        document.body.appendChild(modal);
-
-        function closeModal() {
-          modal.style.display = 'none';
-        }
-
-        modal.addEventListener('click', (e) => {
-          if (e.target === modal) closeModal();
-        });
-        document.getElementById('iosPngCloseBtn').addEventListener('click', closeModal);
-
-        document.getElementById('iosPngShareBtn').addEventListener('click', async () => {
-          try {
-            if (!currentPngBlob) return;
-            const file = new File([currentPngBlob], currentPngFileName, { type: 'image/png' });
-            if (navigator.canShare && navigator.canShare({ files: [file] })) {
-              await navigator.share({ files: [file], title: currentPngFileName });
-              if (typeof showToast === 'function') showToast('PNG paylaşıma açıldı.');
-              return;
-            }
-          } catch (err) {
-            if (err && err.name === 'AbortError') return;
-          }
-          if (typeof showToast === 'function') {
-            showToast('Görsele uzun basıp "Fotoğraflara Kaydet" seçebilirsiniz.');
-          }
-        });
-
-        document.getElementById('iosPngDownloadBtn').addEventListener('click', () => {
-          triggerAnchorDownload(currentPngUrl || currentPngDataUrl, currentPngFileName);
-          if (typeof showToast === 'function') showToast('PNG indiriliyor...');
-        });
-
-        document.getElementById('iosPngOpenBtn').addEventListener('click', () => {
-          const target = currentPngUrl || currentPngDataUrl;
-          if (!target) return;
-          const win = window.open(target, '_blank', 'noopener,noreferrer');
-          if (!win && typeof showToast === 'function') {
-            showToast('Yeni sekme engellendi; görsele uzun basıp kaydedin.', true);
-          }
-        });
-
-        return modal;
-      }
-
-      function triggerAnchorDownload(href, fileName) {
-        if (!href) return;
-        const a = document.createElement('a');
-        a.href = href;
-        a.download = fileName;
-        a.rel = 'noopener';
-        document.body.appendChild(a);
-        a.click();
-        setTimeout(() => {
-          try { document.body.removeChild(a); } catch (_) {}
-        }, 150);
-      }
-
-      function openSaveModal(blob, dataUrl, fileName) {
-        if (currentPngUrl && currentPngUrl.startsWith('blob:')) {
-          try { URL.revokeObjectURL(currentPngUrl); } catch (_) {}
-        }
-        currentPngBlob = blob || (dataUrl ? dataUrlToBlob(dataUrl) : null);
-        currentPngDataUrl = dataUrl || null;
-        currentPngFileName = fileName || 'POSKIRAN_GORSEL.png';
-        currentPngUrl = currentPngBlob ? URL.createObjectURL(currentPngBlob) : dataUrl;
-
-        const modal = ensureModal();
-        const img = document.getElementById('iosPngPreviewImg');
-        const meta = document.getElementById('iosPngSaveMeta');
-        const shareBtn = document.getElementById('iosPngShareBtn');
-
-        img.src = currentPngDataUrl || currentPngUrl;
-        const sizeStr = currentPngBlob ? formatBytes(currentPngBlob.size) : '';
-        meta.textContent = sizeStr ? `${currentPngFileName} • ${sizeStr}` : currentPngFileName;
-
-        let canFileShare = false;
-        try {
-          if (currentPngBlob && typeof File === 'function' && navigator.canShare) {
-            const testFile = new File([currentPngBlob], currentPngFileName, { type: 'image/png' });
-            canFileShare = Boolean(navigator.canShare({ files: [testFile] }));
-          }
-        } catch (_) {}
-        shareBtn.style.display = (canFileShare || isIosDevice()) ? 'inline-flex' : 'none';
-        shareBtn.style.alignItems = 'center';
-        shareBtn.style.justifyContent = 'center';
-
-        modal.style.display = 'flex';
-      }
-
-      async function tryShareFile(blob, fileName) {
-        if (!blob || typeof File !== 'function' || !navigator.share) return { ok: false, aborted: false };
-        try {
-          const file = new File([blob], fileName, { type: 'image/png' });
-          if (navigator.canShare && navigator.canShare({ files: [file] })) {
-            await navigator.share({ files: [file], title: fileName });
-            return { ok: true, aborted: false };
-          }
-        } catch (err) {
-          if (err && err.name === 'AbortError') return { ok: false, aborted: true };
-        }
-        return { ok: false, aborted: false };
-      }
-
-      window.savePngSmart = async function savePngSmart(source, fileName, successMsg) {
-        const safeName = fileName || 'POSKIRAN_GORSEL.png';
-        let blob = null;
-        let dataUrl = null;
-
-        if (source && typeof source.toDataURL === 'function') {
-          blob = await canvasToBlobAsync(source);
-          try { dataUrl = source.toDataURL('image/png'); } catch (_) {}
-        } else if (typeof source === 'string') {
-          if (source.startsWith('data:')) {
-            dataUrl = source;
-            try { blob = dataUrlToBlob(source); } catch (_) {}
-          } else {
-            try {
-              const resp = await fetch(source, { mode: 'cors' });
-              blob = await resp.blob();
-              dataUrl = await new Promise((resolve) => {
-                const reader = new FileReader();
-                reader.onloadend = () => resolve(reader.result);
-                reader.readAsDataURL(blob);
-              });
-            } catch (_) {
-              dataUrl = source;
-            }
-          }
-        }
-
-        const ios = isIosDevice();
-        const standalone = isStandalonePwa();
-
-        if (ios || standalone) {
-          const res = await tryShareFile(blob, safeName);
-          if (res.ok) {
-            if (typeof showToast === 'function') showToast(successMsg || 'PNG paylaşıma açıldı.');
-            return true;
-          }
-          if (res.aborted) {
-            return false;
-          }
-          openSaveModal(blob, dataUrl, safeName);
-          if (typeof showToast === 'function') showToast('PNG kaydetme penceresi açıldı.');
-          return true;
-        }
-
-        try {
-          const dlUrl = blob ? URL.createObjectURL(blob) : dataUrl;
-          triggerAnchorDownload(dlUrl, safeName);
-          if (blob) {
-            setTimeout(() => { try { URL.revokeObjectURL(dlUrl); } catch (_) {} }, 1500);
-          }
-          if (typeof showToast === 'function') showToast(successMsg || 'PNG indirildi.');
-          return true;
-        } catch (err) {
-          openSaveModal(blob, dataUrl, safeName);
-          return true;
-        }
-      };
-    })();
-
-</script>
+  </script>
 </body>
 </html>
