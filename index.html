@@ -1857,11 +1857,23 @@
       if (scrollWrap) scrollWrap.style.overflowX = 'visible';
 
       try {
-        const canvas = await html2canvas(captureEl, { scale: 2, width: fullWidth, windowWidth: fullWidth + 64, backgroundColor: '#ffffff', useCORS: true });
+        const canvas = await html2canvas(captureEl, {
+          scale: 2,
+          width: fullWidth,
+          windowWidth: fullWidth + 64,
+          scrollX: 0,
+          scrollY: 0,
+          backgroundColor: '#ffffff',
+          useCORS: true,
+          allowTaint: true,
+          logging: false
+        });
         const link = document.createElement('a');
         link.download = `POSKIRAN_TAMIR_TAB_${getFileStamp()}.png`;
         link.href = canvas.toDataURL('image/png');
+        document.body.appendChild(link);
         link.click();
+        document.body.removeChild(link);
         showToast('Tamir Tablosu PNG indirildi.');
       } catch (err) {
         showToast('PNG oluşturulurken hata oluştu.', true);
@@ -2222,11 +2234,23 @@
       cap.style.maxWidth = 'none';
       if (wrap) wrap.style.overflowX = 'visible';
       try {
-        const canvas = await html2canvas(cap, { scale: 2, width: fullW, windowWidth: fullW + 40, backgroundColor: '#ffffff', useCORS: true });
+        const canvas = await html2canvas(cap, {
+          scale: 2,
+          width: fullW,
+          windowWidth: fullW + 40,
+          scrollX: 0,
+          scrollY: 0,
+          backgroundColor: '#ffffff',
+          useCORS: true,
+          allowTaint: true,
+          logging: false
+        });
         const link = document.createElement('a');
         link.download = `POSKIRAN_INLINE_KALITE_${state.activeKaliteDept}_${getFileStamp()}.png`;
         link.href = canvas.toDataURL('image/png');
+        document.body.appendChild(link);
         link.click();
+        document.body.removeChild(link);
         showToast('PNG indirildi.');
       } catch (e) {
         showToast('PNG hatası oluştu.', true);
@@ -2400,11 +2424,21 @@
       if (!el) return;
       showToast('Sipariş PNG hazırlanıyor...');
       try {
-        const canvas = await html2canvas(el, { scale: 2, backgroundColor: '#ffffff', useCORS: true });
+        const canvas = await html2canvas(el, {
+          scale: 2,
+          scrollX: 0,
+          scrollY: 0,
+          backgroundColor: '#ffffff',
+          useCORS: true,
+          allowTaint: true,
+          logging: false
+        });
         const link = document.createElement('a');
         link.download = `POSKIRAN_DEPO_SIPARIS_${orderId}_${getFileStamp()}.png`;
         link.href = canvas.toDataURL('image/png');
+        document.body.appendChild(link);
         link.click();
+        document.body.removeChild(link);
         showToast('Sipariş PNG indirildi.');
       } catch (e) {
         showToast('PNG oluşturulurken hata oluştu.', true);
