@@ -2288,6 +2288,7 @@
     async function pullDepoFromCloud(roomCode) {
       const clean = normalizeRoomCode(roomCode);
       const slotName = `${clean}_depo`;
+      let updatedAny = false;
       try {
         const ctrl = new AbortController();
         const tId = setTimeout(() => ctrl.abort(), 6000);
@@ -2305,26 +2306,27 @@
               state.depoOrders = parsed.orders;
               state.depoUpdatedAt = Number(parsed.updatedAt) || Date.now();
               try { localStorage.setItem(`${SYNC_PREFIX}${slotName}`, JSON.stringify(parsed)); } catch (e) {}
-              const modal = document.getElementById('depoViewerModal');
-              if (modal && !modal.classList.contains('hidden')) renderDepoModalOrders();
-              return true;
+              updatedAny = true;
             }
           }
         }
       } catch (e) {}
-      try {
-        const raw = localStorage.getItem(`${SYNC_PREFIX}${slotName}`);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (Array.isArray(parsed.orders)) {
-            state.depoOrders = parsed.orders;
-            state.depoUpdatedAt = Number(parsed.updatedAt) || 0;
+      if (!updatedAny) {
+        try {
+          const raw = localStorage.getItem(`${SYNC_PREFIX}${slotName}`);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed.orders)) {
+              state.depoOrders = parsed.orders;
+              state.depoUpdatedAt = Number(parsed.updatedAt) || 0;
+            }
           }
-        }
-      } catch (e) {}
+        } catch (e) {}
+      }
 
-      // Stok Depo verilerini de buluttan ve yerelden çek
+      // Stok Depo verilerini de buluttan ve yerelden her zaman çek
       const stockSlot = `${clean}_stok_depo`;
+      let stockCloudOk = false;
       try {
         const ctrl = new AbortController();
         const tId = setTimeout(() => ctrl.abort(), 6000);
@@ -2342,23 +2344,27 @@
               state.depoStockItems = parsed.stockItems;
               state.depoStockUpdatedAt = Number(parsed.updatedAt) || Date.now();
               try { localStorage.setItem(`${SYNC_PREFIX}${stockSlot}`, JSON.stringify(parsed)); } catch (e) {}
+              stockCloudOk = true;
+              updatedAny = true;
             }
           }
         }
       } catch (e) {}
-      try {
-        const rawS = localStorage.getItem(`${SYNC_PREFIX}${stockSlot}`);
-        if (rawS) {
-          const parsed = JSON.parse(rawS);
-          if (Array.isArray(parsed.stockItems)) {
-            state.depoStockItems = parsed.stockItems;
-            state.depoStockUpdatedAt = Number(parsed.updatedAt) || state.depoStockUpdatedAt;
+      if (!stockCloudOk) {
+        try {
+          const rawS = localStorage.getItem(`${SYNC_PREFIX}${stockSlot}`);
+          if (rawS) {
+            const parsed = JSON.parse(rawS);
+            if (Array.isArray(parsed.stockItems)) {
+              state.depoStockItems = parsed.stockItems;
+              state.depoStockUpdatedAt = Number(parsed.updatedAt) || state.depoStockUpdatedAt;
+            }
           }
-        }
-      } catch (e) {}
+        } catch (e) {}
+      }
       const modal = document.getElementById('depoViewerModal');
       if (modal && !modal.classList.contains('hidden')) renderDepoModalOrders();
-      return false;
+      return updatedAny;
     }
 
     window.openDepoModal = async () => {
@@ -2478,10 +2484,8 @@
 
       if (filtered.length === 0) {
         container.innerHTML = `<div class="col-span-full bg-white rounded-2xl p-8 border border-slate-300 text-center text-sm font-bold text-slate-400">Depo Yönetimi uygulamasından henüz senkronize edilmiş sipariş yok.</div>`;
-        return;
-      }
-
-      container.innerHTML = filtered.map(ord => {
+      } else {
+        container.innerHTML = filtered.map(ord => {
         const isProd = ord.status === 'ÜRETİMDE';
         const isExpanded = state.expandedDepoOrderId === ord.id;
         const statusCls = isProd ? 'bg-emerald-100 text-emerald-800 border-emerald-300' : 'bg-amber-100 text-amber-800 border-amber-300';
@@ -2583,7 +2587,8 @@
             </div>
           </div>
         `;
-      }).join('');
+        }).join('');
+      }
 
       // Stok Depo Salt Okunur Kartlarını Güncelle
       const stockContainer = document.getElementById('roStockDepoContainer');
