@@ -439,6 +439,24 @@
     </div>
   </div>
 
+  <!-- SALT-OKUNUR STOK DEPO GÖRSEL BÜYÜTME MODALI -->
+  <div id="roStockImageModal" class="fixed inset-0 bg-slate-950/85 z-[60] hidden items-center justify-center p-4" onclick="if(event.target.id==='roStockImageModal') closeRoStockImageModal()">
+    <div class="bg-white rounded-2xl max-w-3xl w-full p-4 shadow-2xl border border-slate-200 space-y-3">
+      <div class="flex items-center justify-between border-b border-slate-200 pb-2">
+        <div>
+          <h3 class="text-sm font-black text-slate-900">STOK DEPO GÖRSELİ (SALT OKUNUR)</h3>
+          <p id="roStockImageMeta" class="text-xs text-slate-500">-</p>
+        </div>
+        <button type="button" onclick="closeRoStockImageModal()" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center cursor-pointer" title="Kapat">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="bg-slate-100 rounded-xl flex items-center justify-center overflow-hidden max-h-[75vh]">
+        <img id="roStockImagePreviewEl" src="" alt="Stok Depo Görseli" class="max-h-[75vh] w-auto object-contain" />
+      </div>
+    </div>
+  </div>
+
   <!-- DESIGNER FOOTER -->
   <footer class="mt-auto py-5 px-4 border-t border-slate-200 bg-white/60">
     <div class="max-w-[1880px] mx-auto flex items-center justify-center">
@@ -2633,15 +2651,19 @@
         if (stockList.length === 0) {
           stockContainer.innerHTML = `<div class="col-span-full bg-white rounded-2xl p-6 border border-slate-300 text-center text-xs font-bold text-slate-400">Senkronize edilmiş stok depo verisi bulunmuyor.</div>`;
         } else {
-          stockContainer.innerHTML = stockList.map(item => {
+          stockContainer.innerHTML = stockList.map((item, idx) => {
             const rem = item.remaining !== undefined ? Number(item.remaining) : (Number(item.qty) || 0);
             const qty = Number(item.qty) || 0;
+            const hasImg = Boolean(item.image);
             return `
               <div class="bg-white rounded-2xl border border-amber-300 shadow-xs p-4 flex flex-col justify-between gap-2.5">
                 <div class="flex items-start justify-between gap-2">
-                  <div>
-                    <div class="text-[10px] font-extrabold text-amber-700 uppercase">STOK DEPO</div>
-                    <div class="text-sm font-black text-slate-900 uppercase mt-0.5">${escapeHtml(item.stock || 'İSİMSİZ STOK')}</div>
+                  <div class="flex items-center gap-2.5">
+                    ${hasImg ? `<img src="${item.image}" onclick="openRoStockImageModal(${idx})" alt="Stok" class="w-11 h-11 rounded-xl object-cover border border-amber-200 shrink-0 cursor-pointer hover:opacity-90 transition" title="Görseli Büyüt" />` : ''}
+                    <div>
+                      <div class="text-[10px] font-extrabold text-amber-700 uppercase">STOK DEPO</div>
+                      <div class="text-sm font-black text-slate-900 uppercase mt-0.5">${escapeHtml(item.stock || 'İSİMSİZ STOK')}</div>
+                    </div>
                   </div>
                   <span class="px-2 py-0.5 rounded-lg bg-slate-900 text-white text-[10px] font-black uppercase">${escapeHtml(item.size || '-')}</span>
                 </div>
@@ -2663,6 +2685,27 @@
 
       if (window.lucide) lucide.createIcons();
     }
+
+    window.openRoStockImageModal = (idx) => {
+      const item = state.depoStockItems?.[idx];
+      if (!item || !item.image) return;
+      const modal = document.getElementById('roStockImageModal');
+      const imgEl = document.getElementById('roStockImagePreviewEl');
+      const metaEl = document.getElementById('roStockImageMeta');
+      if (!modal || !imgEl) return;
+      imgEl.src = item.image;
+      if (metaEl) metaEl.textContent = `${item.stock || 'İSİMSİZ STOK'} • Beden: ${item.size || '-'} • Kalan: ${item.remaining !== undefined ? item.remaining : (item.qty || 0)}`;
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      if (window.lucide) lucide.createIcons();
+    };
+
+    window.closeRoStockImageModal = () => {
+      const modal = document.getElementById('roStockImageModal');
+      if (!modal) return;
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    };
   </script>
 </body>
 </html>
